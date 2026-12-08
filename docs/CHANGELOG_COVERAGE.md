@@ -11,16 +11,16 @@ CHANGELOG before writing a rule.
 | 4.1 | 83 | 11 | 1 | 36 | 35 |
 | 4.2 | 43 | 3 | 0 | 23 | 17 |
 | 5.0 | 110 | 25 | 1 | 38 | 46 |
-| 5.1 | 111 | 23 | 1 | 49 | 38 |
-| 5.2 | 37 | 3 | 0 | 12 | 22 |
+| 5.1 | 111 | 25 | 1 | 47 | 38 |
+| 5.2 | 37 | 5 | 0 | 10 | 22 |
 | 6.0 | 70 | 14 | 2 | 22 | 32 |
-| 6.1 | 107 | 20 | 0 | 38 | 49 |
+| 6.1 | 107 | 26 | 0 | 32 | 49 |
 | 7.0 | 97 | 24 | 0 | 35 | 38 |
-| 7.1 | 77 | 16 | 2 | 32 | 27 |
-| 7.2 | 81 | 26 | 2 | 36 | 17 |
+| 7.1 | 77 | 17 | 2 | 31 | 27 |
+| 7.2 | 81 | 28 | 2 | 34 | 17 |
 | 8.0 | 35 | 11 | 0 | 16 | 8 |
 | 8.1 | 34 | 3 | 0 | 18 | 13 |
-| all | 977 | 204 | 12 | 388 | 373 |
+| all | 977 | 217 | 12 | 375 | 373 |
 
 ## Covered
 
@@ -35,9 +35,11 @@ CHANGELOG before writing a rule.
 - `ActionController/TestResponsePredicates`: 5.2 actionpack (deprecation), 6.0 actionpack (removal)
 - `ActionMailer/DeliverNow`: 4.2 actionmailer (deprecation), 5.0 actionmailer (removal)
 - `ActionView/ConfirmToData`: 4.0 actionpack (deprecation)
+- `ActiveJob/RetryOnExponentiallyLonger`: 7.2 activejob (removal)
 - `ActiveModel/ErrorsAddOn`: 5.0 activemodel (deprecation), 5.1 activemodel (removal)
 - `ActiveModel/ErrorsHashMethods`: 6.1 activemodel (deprecation), 7.0 activemodel (removal)
 - `ActiveRecord/BaseConfigMoved`: 7.1 activerecord (removal)
+- `ActiveRecord/ClassNameConstant`: 5.1 activerecord (deprecation), 5.2 activerecord (removal)
 - `ActiveRecord/DependentRestrict`: 4.1 activerecord (removal)
 - `ActiveRecord/DynamicFinders`: 4.0 activerecord (deprecation)
 - `ActiveRecord/EnumKeywordArguments`: 7.2 activerecord (deprecation), 8.0 activerecord (removal)
@@ -51,7 +53,10 @@ CHANGELOG before writing a rule.
 - `ActiveRecord/WhereNotMultiple`: 6.0 activerecord (deprecation)
 - `ActiveStorage/RenamedMethods`: 6.1 activestorage (deprecation), 7.0 activestorage (removal)
 - `ActiveSupport/AliasMethodChain`: 5.0 activesupport (deprecation), 5.1 activesupport (removal)
+- `ActiveSupport/CacheStorePoolOptions`: 7.1 activesupport (deprecation), 7.2 activesupport (removal)
+- `ActiveSupport/RemovedRequires`: 6.1 activesupport (removal)
 - `ActiveSupport/RenamedMethods`: 4.0 activesupport (deprecation), 4.1 activesupport (removal), 5.0 activesupport (deprecation), 5.1 activesupport (removal), 6.0 activesupport (deprecation), 6.1 activesupport (removal), 7.0 activesupport (deprecation), 8.0 activesupport (deprecation), 8.1 activesupport (removal), 8.1 activesupport (deprecation)
+- `ActiveSupport/StringCallbackConditions`: 5.1 activesupport (deprecation), 5.2 activesupport (removal)
 - `ActiveSupport/ToFormattedString`: 7.0 activesupport (deprecation), 7.1 activesupport (removal)
 - `Bundler/ObsoleteGems`: 5.0 activerecord (removal)
 - `Rails/MiddlewareStrings`: 5.0 actionpack (deprecation), 5.1 actionpack (removal)
@@ -77,7 +82,7 @@ CHANGELOG before writing a rule.
 - **7.2 activerecord** `Rails/FixturePaths`: Removed TestFixtures.fixture_path. Missing: `fixture_path  # reader` → `fixture_paths.first`
 - **7.2 activesupport** `ActiveSupport/DeprecationSingleton`: Removed ActiveSupport::Deprecation delegation to singleton instance. Missing: `ActiveSupport::Deprecation.disallowed_warnings = [...]  # and other singleton methods not in rule list` → `Rails.application.deprecators.disallowed_warnings = [...]`
 
-## Candidates: application code (269)
+## Candidates: application code (263)
 
 ### Rails 4.0
 
@@ -210,10 +215,8 @@ CHANGELOG before writing a rule.
 | `self.use_transactional_fixtures = true (in ActiveSupport::TestCase subclasses)` | `self.use_transactional_tests = true` |  | 5.1 | safe | high | 5.0 changelog gives the rename. Do NOT flag RSpec.configure { \|c\| c.use_transactional_fixtures } (rspec-rails setting). |
 | `connection.insert_sql / update_sql / delete_sql` | `connection.insert / update / delete` |  | 5.1 | safe | high | Same detector as 5.0 deprecation. |
 | `sanitize_conditions(...)` | `sanitize_sql(...)` | 5.1 | 5.2 | safe | high | Removed in 5.2. |
-| `has_many :posts, class_name: Post   # constant value` | `class_name: "Post"` | 5.1 |  | safe | high | Removed in 5.2. Applies to belongs_to/has_one/has_many/habtm. |
-| `ActiveSupport.halt_callback_chains_on_return_false = x` | `delete the line (use throw(:abort) in callbacks)` | 5.1 | 5.2 | unsafe | high | Removed in 5.2. Usually config/initializers/callback_terminator.rb or new_framework_defaults.rb. Deleting with true value changes behavior. |
 | `validates :x, length: { tokenizer: ... } / validates_length_of :x, tokenizer: ...` | `custom validation` |  | 5.1 | none | high | Same detector as 5.0 deprecation. |
-| `before_save :x, if: "foo?" / set_callback ..., if: "cond"` | `if: -> { foo? } (or if: :foo?)` | 5.1 |  | safe | high | Removed 5.2. Same option on model callbacks/validations uses this machinery (verify). Rewrite to lambda wraps the string as code. |
+| `ActiveSupport.halt_callback_chains_on_return_false = x` | `delete the line (use throw(:abort) in callbacks)` | 5.1 | 5.2 | unsafe | high | Removed in 5.2. Usually config/initializers/callback_terminator.rb or new_framework_defaults.rb. Deleting with true value changes behavior. |
 | `str.parameterize("_")` | `str.parameterize(separator: "_")` |  | 5.1 | safe | high | Single string-literal positional arg. |
 | `number_to_human_size(n, prefix: ...)` | `drop prefix:` |  | 5.1 | unsafe | high | Same as 5.0 entry. |
 | `ActiveSupport::HashWithIndifferentAccess.new_from_hash_copying_default(h)` | `ActiveSupport::HashWithIndifferentAccess.new(h)` |  | 5.1 | safe | high | 5.0 changelog: it simply invoked .new. |
@@ -226,15 +229,15 @@ CHANGELOG before writing a rule.
 | `xml_http_request :get, "/path", params / xhr :get, "/path"` | `get "/path", params: ..., xhr: true` |  | 5.1 | safe | high | 5.0 changelog shows exact rewrite. HttpPositionalArguments already lists xhr as a key but does not detect the method. |
 | `get_via_redirect / post_via_redirect / ... / request_via_redirect` | `get path, ...; follow_redirect!` |  | 5.1 | unsafe | high | Same detector as 5.0 deprecation entry. |
 | `assert_nothing_raised(Err) { }` | `assert_nothing_raised { }` |  | 5.1 | safe | high | Same as 5.0 entry. |
-| `e.original_exception / ActiveRecord::StatementInvalid.new(msg, original)` | `e.cause` |  | 5.1 | unsafe | medium | Shared original_exception detector. |
 | `record.posts(true) / record.author(true)` | `record.posts.reload / record.reload_author` |  | 5.1 | unsafe | medium | Same detector as 5.0 deprecation. |
+| `e.original_exception / ActiveRecord::StatementInvalid.new(msg, original)` | `e.cause` |  | 5.1 | unsafe | medium | Shared original_exception detector. |
 | `require "rails/rack/debugger" / Rails::Rack::Debugger` | `delete the require/middleware` |  | 5.1 | unsafe | medium | Constant name inferred from file path. |
 | `ActionDispatch::Reloader.to_prepare { } / .to_cleanup / .prepare! / .cleanup!` | `Rails.application.reloader.to_prepare { } / ActiveSupport::Reloader.to_prepare { } (or config.to_prepare)` |  | 5.1 | unsafe | medium | Replacement inferred from 5.0 entry publishing ActiveSupport::Reloader; not explicit. |
-| `ActionDispatch::Callbacks.to_prepare { } / .to_cleanup { }` | `ActiveSupport::Reloader.to_prepare { } (or config.to_prepare)` |  | 5.1 | unsafe | medium | Common in old initializers/engines. Replacement not named in entry. |
 | `relation.select(:a) { \|r\| ... }` | `relation.select(:a) or .to_a.select { ... }` | 5.1 | 5.1 | none | medium | Removal; intent ambiguous. |
+| `ActionDispatch::Callbacks.to_prepare { } / .to_cleanup { }` | `ActiveSupport::Reloader.to_prepare { } (or config.to_prepare)` |  | 5.1 | unsafe | medium | Common in old initializers/engines. Replacement not named in entry. |
 | `get nil, action: :x / match nil, ... ; also verb calls with no path (Hash first arg)` | `get "", action: :x` |  | 5.1 | safe | medium | Removal counterpart of the 5.0 omitted-path deprecation. |
-| `e.original_exception   # SessionRestoreError, ParseError, BadRequest, Template::Error, DeserializationError, StatementInvalid` | `e.cause` |  | 5.1 | unsafe | medium | Replacement (Exception#cause) not stated in entries; method name distinctive but third-party gems define it too. |
 | `index_name_exists?(:table, :name, false)   # third positional arg` | `index_name_exists?(:table, :name)` | 5.1 |  | safe | medium | Used in migrations; removed in 5.2. |
+| `e.original_exception   # SessionRestoreError, ParseError, BadRequest, Template::Error, DeserializationError, StatementInvalid` | `e.cause` |  | 5.1 | unsafe | medium | Replacement (Exception#cause) not stated in entries; method name distinctive but third-party gems define it too. |
 | `ActionDispatch::ParamsParser (middleware ops, .new)` | `ActionDispatch::Request.parameter_parsers = {...}` |  | 5.1 | none | medium | Exclude ::ParseError, handled by rename. |
 | `before_* callback returning false` | `throw(:abort)` |  | 5.1 | unsafe | medium | Removal of 5.0 deprecation; same detector. |
 | `e.original_exception` | `e.cause` |  | 5.1 | unsafe | medium | Same detector as other original_exception entries. |
@@ -251,8 +254,6 @@ CHANGELOG before writing a rule.
 
 | Pattern | Replacement | Deprecated | Removed | Fix | Confidence | Note |
 |---|---|---|---|---|---|---|
-| `belongs_to :author, class_name: User` | `class_name: "User"` |  | 5.2 | safe | high | Same as 5.1 entry. |
-| `before_action :x, if: "cond" / validates ..., if: "cond"` | `if: -> { cond }` |  | 5.2 | safe | high | Same detector as 5.1 entry. |
 | `config.secret_token = "..." / Rails.application.config.secret_token = ... / Rails.application.secrets.secret_token` | `config.secret_key_base / secret_key_base in secrets` | 5.2 |  | unsafe | high | Rails/Secrets flags secrets usage generally but not config.secret_token=. Changing keys invalidates sessions/cookies; secrets.yml key is YAML. |
 | `Model.order("LENGTH(title)") / .pluck("COUNT(*)")   # string literal that is not a plain column[ ASC\|DESC]` | `Model.order(Arel.sql("LENGTH(title)"))` | 5.2 |  | unsafe | medium | Raises in 6.0. Simple column refs exempt. Never auto-wrap interpolated/params values (SQL injection). |
 | `index_name_exists?(:t, :name, false)` | `index_name_exists?(:t, :name)` |  | 5.2 | safe | medium | Same as 5.1 entry. |
@@ -271,7 +272,7 @@ CHANGELOG before writing a rule.
 | `content_tag_for(:li, record) { ... } / div_for(record) { ... }` | `content_tag(:li, id: dom_id(record), class: dom_class(record)) { ... }  # or record_tag_helper gem` |  | 6.0 | none | high | Upgrade guide: moved to record_tag_helper gem. Mostly in ERB templates. |
 | `config.active_job.queue_adapter = :qu` |  |  | 6.0 | none | high | Removed 6.0 without replacement; app must pick another adapter. Also flag gem "qu". |
 | `connected_to(database: ...)  # e.g. ActiveRecord::Base.connected_to(database: { writing: :primary })` |  | 6.0 | 7.0 | none | high | No replacement; declare connections with connects_to in the model and use connected_to(role:). Soft-deprecated 6.0, deprecated 6.1, removed 7.0. |
-| `require "active_support/core_ext/(range/include_range\|hash/transform_values\|hash/compact\|array/prepend_and_append\|numeric/inquiry\|module/reachable)"` | `include_range -> require "active_support/core_ext/range/compare_range"; others: delete the require` | 6.0 | 6.1 | safe | high | File no longer exists, so the require raises LoadError. Exact string match; no FP risk. |
+| `require "active_support/core_ext/(range/include_range\|hash/transform_values\|hash/compact\|array/prepend_and_append\|numeric/inquiry\|module/reachable)"` | `include_range -> require "active_support/core_ext/range/compare_range"; others: delete the require` | 6.0 |  | safe | high | File no longer exists, so the require raises LoadError. Exact string match; no FP risk. |
 | `include ActiveStorage::Downloading  # then download_blob_to_tempfile { \|file\| ... }` | `blob.open { \|file\| ... }` | 6.0 | 6.1 | none | high | Deprecated 6.0, removed 6.1. Usually in custom analyzers/previewers. |
 | `ActiveRecord::Base.configurations[Rails.env] / .configurations.(fetch\|each\|first\|values\|to_h\|default_hash) / .configurations["x"] = ...` | `ActiveRecord::Base.configurations.configs_for(env_name: Rails.env, name: "primary").configuration_hash` | 6.0 | 6.1 | unsafe | high | Common in apps reading database.yml. configuration_hash has symbol keys, so string-key lookups on the result must change too. |
 | `run MyApp::Application  # in config.ru, class constant as argument` | `run Rails.application` |  | 6.0 | safe | medium | Removed 6.0. File is config.ru; match run with a constant path ending in ::Application. |
@@ -332,7 +333,6 @@ CHANGELOG before writing a rule.
 | Pattern | Replacement | Deprecated | Removed | Fix | Confidence | Note |
 |---|---|---|---|---|---|---|
 | `ActiveSupport.to_time_preserves_timezone = false  # or config.active_support.to_time_preserves_timezone = false` |  | 7.1 |  | none | high | Only false triggers; removing changes to_time results. Behavior removed in 8.1, config deprecated in 8.1. |
-| `config.cache_store = :redis_cache_store, { pool_size: 5, pool_timeout: 2 }` | `config.cache_store = :redis_cache_store, { pool: { size: 5, timeout: 2 } }` | 7.1 | 7.2 | safe | high | Applies to any cache store. Removed in 7.2. |
 | `config.cache_store = :mem_cache_store, Dalli::Client.new(servers, opts)` | `config.cache_store = :mem_cache_store, servers, opts` | 7.1 | 7.2 | unsafe | high | Also ActiveSupport::Cache::MemCacheStore.new(Dalli::Client.new(...)). Removed in 7.2. |
 | `require "active_support/core_ext/range/include_time_with_zone"` |  |  | 7.1 | safe | high | Delete the require; LoadError otherwise. |
 | `ActiveRecord::Base.configurations.configs_for(env_name: "x", include_replicas: true)` | `configs_for(env_name: "x", include_hidden: true)` |  | 7.1 | safe | high | Multi-DB setups and custom tasks. |
@@ -342,20 +342,20 @@ CHANGELOG before writing a rule.
 | `assert_enqueued_email_with Mailer, :meth, args: { k: v }` | `assert_enqueued_email_with Mailer, :meth, params: { k: v }` | 7.1 | 7.2 | safe | high | Only flag when args: value is a braced Hash literal; args: [..] (array) is fine. Removed in 7.2. |
 | `Rails.application.config.permissions_policy { \|policy\| policy.speaker :none }  # also .vibrate, .vr` |  | 7.1 |  | safe | high | Delete the directive line (config/initializers/permissions_policy.rb). Restrict match to the permissions_policy block param. Removed in 7.2. |
 | `driven_by :poltergeist  # or :webkit` |  |  | 7.1 | none | medium | Rails no longer registers these drivers; switch to :selenium/:cuprite or register driver yourself. Check test/application_system_test_case.rb. |
-| `config.action_dispatch.trusted_proxies = "10.0.0.1"  # or IPAddr.new(...)` | `config.action_dispatch.trusted_proxies = ["10.0.0.1"]` |  | 7.1 | safe | medium | Flag only literal string / IPAddr.new values; variables may already be arrays. Deprecated in 7.0. |
 | `extend ActiveSupport::PerThreadRegistry` |  |  | 7.1 | none | medium | No replacement in entry; code must be rewritten (e.g. thread_mattr_accessor / ActiveSupport::IsolatedExecutionState). |
-| `AbstractController::Helpers::MissingHelperError` |  | 7.1 | 7.2 | none | medium | Usually in rescue clauses; removed in 7.2. Entry gives no replacement. |
+| `config.action_dispatch.trusted_proxies = "10.0.0.1"  # or IPAddr.new(...)` | `config.action_dispatch.trusted_proxies = ["10.0.0.1"]` |  | 7.1 | safe | medium | Flag only literal string / IPAddr.new values; variables may already be arrays. Deprecated in 7.0. |
 | `record.images_attachments.purge  # or purge_later` | `record.images.purge` |  | 7.1 | unsafe | medium | Deprecated in 7.0 (association extension). Match *_attachments.purge(_later) chains. |
 | `ActiveRecord::ActiveJobRequiredError` | `NameError / ActiveRecord::ConfigurationError` | 7.1 | 7.2 | none | medium | Rescue clauses only; removed in 7.2. |
 | `where("col = ?", 1.hour)` | `where("col = ?", 1.hour.to_i)  # or .iso8601` | 7.1 | 7.2 | unsafe | medium | Detect Duration literals (N.seconds/minutes/hours/days/weeks/...) as bind args to string conditions; variables not detectable. Removed in 7.2. |
+| `AbstractController::Helpers::MissingHelperError` |  | 7.1 | 7.2 | none | medium | Usually in rescue clauses; removed in 7.2. Entry gives no replacement. |
 | `ActionDispatch::IllegalStateError` |  | 7.1 | 7.2 | none | medium | Rare; removed in 7.2. No replacement given. |
 | `Model.transaction do; ...; return; end` |  | 7.1 | 7.2 | none | medium | Behavior flips to commit in 7.2. Flag return/break/throw lexically inside transaction blocks; use raise ActiveRecord::Rollback or restructure. |
 | `read_attribute(:id)  # or self[:id], in a model with self.primary_key = "other"` | `id` | 7.1 |  | unsafe | medium | Only flag in models declaring a non-:id primary_key. Removed in 7.2. |
 | `config.active_job.queue_adapter = :que` |  |  | 7.1 | none | medium | Adapter must come from the que gem; flag only if que version in Gemfile.lock lacks its own adapter. |
 | `Book.where(authors: author)  # when Book belongs_to :author` | `Book.where(author: author)` | 7.1 |  | unsafe | low | Needs cross-file association lookup; plural could be a real column/has_many. Removed in 7.2. |
 | `record.images = files  # has_many_attached` | `record.images.attach(files)  # if appending was intended` |  | 7.1 | none | low | Behavior change; needs model lookup of has_many_attached. Paired with replace_on_assign_to_many removal (7.2). |
-| `render partial: "x", locals: { "@foo" => val }  # ivar-named local keys` | `render partial: "x", locals: { foo: val }` |  | 7.1 | none | low | Entry does not show the exact deprecated form; verify against 6.1/7.0 docs before implementing. |
 | `alias_attribute :new_name, :non_column_method` | `alias_method :new_name, :non_column_method` | 7.1 | 7.2 | unsafe | low | Requires knowing columns (db/schema.rb) or in-file def of target; high FP risk without schema. Removed in 7.2. |
+| `render partial: "x", locals: { "@foo" => val }  # ivar-named local keys` | `render partial: "x", locals: { foo: val }` |  | 7.1 | none | low | Entry does not show the exact deprecated form; verify against 6.1/7.0 docs before implementing. |
 
 ### Rails 7.2
 
@@ -363,7 +363,6 @@ CHANGELOG before writing a rule.
 |---|---|---|---|---|---|---|
 | `policy.speaker :none  # also .vibrate, .vr in permissions_policy block` |  |  | 7.2 | safe | high | Delete the line; deprecated in 7.1. |
 | `form_with(model: nil, ...)` | `form_with(...)` | 7.2 | 8.0 | safe | high | Only literal nil is detectable (ERB). Removed in 8.0. |
-| `retry_on SomeError, wait: :exponentially_longer` | `retry_on SomeError, wait: :polynomially_longer` |  | 7.2 | safe | high | 7.1 changelog: :polynomially_longer keeps the same behavior. |
 | `ActiveRecord::Base.connection  # also Model.connection` | `ActiveRecord::Base.lease_connection  # or with_connection { \|c\| ... }` | 7.2 |  | safe | high | Soft deprecation, no warning, no removal planned; very noisy, report as info. |
 | `value.to_default_s` | `value.to_s` |  | 7.2 | safe | high | Distinctive name; rare. |
 | `config.active_support.cache_format_version = 6.1` | `config.active_support.cache_format_version = 7.0` |  | 7.2 | unsafe | high | Changing format affects cache readability across rolling deploys. |

@@ -12,7 +12,10 @@
   `Benchmark.ms`, `mb_chars`), ActionController/TestResponsePredicates
   (`success?`, `be_success`, ...), ActiveStorage/RenamedMethods
   (`service_url`, `create_after_upload!`).
-- docs/CHANGELOG_COVERAGE.md: 204 of 977 entries now covered (was 80).
+- ActiveSupport/RemovedRequires (core_ext and rails/ files Rails deleted),
+  ActiveJob/RetryOnExponentiallyLonger, ActiveSupport/CacheStorePoolOptions,
+  ActiveRecord/ClassNameConstant, ActiveSupport/StringCallbackConditions.
+- docs/CHANGELOG_COVERAGE.md: 217 of 977 entries now covered (was 80).
 - Rails/RemovedConfiguration covers 26 more settings from the 5.x-8.1
   changelogs. A setting that is only deprecated is deleted only when it holds
   the value Rails now always uses; other values are reported. Class-level

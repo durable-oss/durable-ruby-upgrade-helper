@@ -11,13 +11,13 @@ removed it or changed its meaning. Quoted CHANGELOG headlines are the sources.
 | 3.2 | 1 | 0 | 1 |
 | 4.0 | 11 | 0 | 10 |
 | 4.2 | 3 | 0 | 1 |
-| 5.0 | 14 | 5 | 17 |
-| 5.1 | 1 | 0 | 1 |
+| 5.0 | 15 | 5 | 18 |
+| 5.1 | 3 | 0 | 3 |
 | 5.2 | 2 | 0 | 2 |
 | 6.0 | 4 | 0 | 4 |
 | 6.1 | 4 | 0 | 4 |
 | 7.0 | 5 | 1 | 6 |
-| 7.1 | 5 | 1 | 4 |
+| 7.1 | 7 | 1 | 6 |
 | 7.2 | 3 | 0 | 2 |
 | 8.0 | 2 | 1 | 3 |
 
@@ -494,6 +494,31 @@ alias_method_chain was removed; use Module#prepend.
   - 5.0 activesupport: Deprecate alias_method_chain in favour of Module#prepend
   - 5.1 activesupport: Remove deprecated method alias_method_chain
 
+### ActiveSupport/RemovedRequires
+
+Remove requires of framework files that Rails deleted.
+
+- Kind: deprecation
+- Deprecated in: 5.0
+- Removed in: varies by setting (see the rule's table)
+- Fix: safe
+- CHANGELOG:
+  - 5.0 activesupport: Remove deprecated active_support/core_ext/big_decimal/yaml_conversions file
+  - 5.1 activesupport: Remove deprecated file active_support/core_ext/time/marshal.rb
+  - 5.1 activesupport: Remove deprecated file active_support/core_ext/struct.rb
+  - 5.1 activesupport: Remove deprecated file active_support/core_ext/module/method_transplanting.rb
+  - 5.1 activesupport: Remove deprecated file active_support/core_ext/kernel/debugger.rb
+  - 5.1 railties: Remove deprecated file rails/rack/debugger
+  - 6.0 activesupport: Requiring active_support/core_ext/range/include_range is now deprecated; use compare_range
+  - 6.1 activesupport: Remove deprecated file active_support/core_ext/range/include_range
+  - 6.1 activesupport: Remove deprecated file active_support/core_ext/hash/transform_values
+  - 6.1 activesupport: Remove deprecated file active_support/core_ext/hash/compact
+  - 6.1 activesupport: Remove deprecated file active_support/core_ext/array/prepend_and_append
+  - 6.1 activesupport: Remove deprecated file active_support/core_ext/numeric/inquiry
+  - 6.1 activesupport: Remove deprecated file active_support/core_ext/module/reachable
+  - 8.0 railties: Remove deprecated file rails/console/helpers
+  - 8.0 railties: Remove deprecated file rails/console/app
+
 ### Bundler/ObsoleteGems
 
 Remove gems that Rails absorbed or that block upgrades.
@@ -517,6 +542,18 @@ Refer to middleware by constant, not by string.
 
 ## Rails 5.1
 
+### ActiveRecord/ClassNameConstant
+
+Pass class_name as a string, not a class.
+
+- Kind: deprecation
+- Deprecated in: 5.1
+- Removed in: 5.2
+- Fix: safe
+- CHANGELOG:
+  - 5.1 activerecord: Deprecate passing a class to the class_name because it eagerloads more classes than necessary
+  - 5.2 activerecord: Remove deprecated support to passing a class to :class_name on associations
+
 ### ActiveRecord/DirtyInAfterCallbacks
 
 Use saved_change_to_* and friends inside after callbacks.
@@ -525,6 +562,18 @@ Use saved_change_to_* and friends inside after callbacks.
 - Deprecated in: 5.1
 - Removed in: 5.2
 - Fix: unsafe (`--fix-unsafe`)
+
+### ActiveSupport/StringCallbackConditions
+
+Use a lambda or a method name for :if/:unless, not a string.
+
+- Kind: deprecation
+- Deprecated in: 5.1
+- Removed in: 5.2
+- Fix: safe
+- CHANGELOG:
+  - 5.1 activesupport: Deprecate passing string to :if and :unless conditional options on set_callback and skip_callback
+  - 5.2 activesupport: Remove deprecated :if and :unless string filter for callbacks
 
 ## Rails 5.2
 
@@ -704,6 +753,18 @@ Use BigDecimal(...) instead of BigDecimal.new(...).
 
 ## Rails 7.1
 
+### ActiveJob/RetryOnExponentiallyLonger
+
+Use wait: :polynomially_longer in retry_on.
+
+- Kind: deprecation
+- Deprecated in: 7.1
+- Removed in: 7.2
+- Fix: safe
+- CHANGELOG:
+  - 7.1 activejob: wait: :exponentially_longer is waiting polynomially longer; use wait: :polynomially_longer
+  - 7.2 activejob: Remove deprecated :exponentially_longer value for the :wait in retry_on
+
 ### ActiveRecord/SerializeCoder
 
 Pass serialize's coder or class as `coder:` or `type:`.
@@ -714,6 +775,18 @@ Pass serialize's coder or class as `coder:` or `type:`.
 - Fix: safe
 - CHANGELOG:
   - 7.2 activerecord: Remove deprecated support to passing coder and class as second argument to serialize
+
+### ActiveSupport/CacheStorePoolOptions
+
+Use pool: { size:, timeout: } for cache store pooling.
+
+- Kind: deprecation
+- Deprecated in: 7.1
+- Removed in: 7.2
+- Fix: safe
+- CHANGELOG:
+  - 7.1 activesupport: Deprecated :pool_size and :pool_timeout options for configuring connection pooling in cache stores
+  - 7.2 activesupport: Remove deprecated :pool_size and :pool_timeout options for the cache storage
 
 ### ActiveSupport/DeprecationSingleton
 

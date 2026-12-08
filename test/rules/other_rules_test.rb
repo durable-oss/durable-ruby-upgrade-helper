@@ -100,6 +100,15 @@ class OtherRulesTest < Minitest::Test
     assert_no_offense "RenamedConstants", "Mime::Type.lookup(x)\nMime::ALL\n"
   end
 
+  def test_removed_requires
+    source = "require \"active_support/core_ext/hash/compact\"\n" \
+             "require 'active_support/core_ext/range/include_range'\nrequire \"json\"\n"
+    assert_fix "RemovedRequires", source, "require 'active_support/core_ext/range/compare_range'\nrequire \"json\"\n"
+    offense = offenses_for("RemovedRequires", "require \"rails/console/app.rb\"\n").first
+    assert_equal %w[8.0 8.0], [offense.deprecated_in, offense.removed_in]
+    assert_no_offense "RemovedRequires", "x.require \"rails/console/app\"\nrequire path\n"
+  end
+
   def test_use_sha1_digests_true_keeps_sha1
     assert_fix "RemovedConfiguration", "config.active_support.use_sha1_digests = true\n",
                "config.active_support.hash_digest_class = ::Digest::SHA1\n", path: CONFIG

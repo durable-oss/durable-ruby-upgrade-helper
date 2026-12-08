@@ -1,0 +1,40 @@
+# frozen_string_literal: true
+
+$LOAD_PATH.unshift File.expand_path("../lib", __dir__)
+require "durable_rails_upgrade_helper"
+require "minitest/autorun"
+require "tmpdir"
+require "fileutils"
+
+module Minitest
+  class Test
+    # Offenses +rule_id+ finds in +source+.
+    def offenses_for(rule_id, source, path: "app/models/example.rb")
+      runner(rule_id).process_source(source, path: path).offenses
+    end
+
+    # Asserts that fixing +source+ with +rule_id+ yields +expected+.
+    def assert_fix(rule_id, source, expected, path: "app/models/example.rb", unsafe: false)
+      result = runner(rule_id, fix: true, unsafe: unsafe).process_source(source, path: path)
+      assert_nil result.error
+      assert_equal expected, result.corrected_source
+    end
+
+    # Asserts that +rule_id+ reports +source+ but leaves it unchanged under --fix-unsafe.
+    def assert_no_fix(rule_id, source, path: "app/models/example.rb")
+      result = runner(rule_id, fix: true, unsafe: true).process_source(source, path: path)
+      refute_empty result.offenses, "expected an offense"
+      assert_equal source, result.corrected_source
+    end
+
+    # Asserts that +rule_id+ reports nothing for +source+.
+    def assert_no_offense(rule_id, source, path: "app/models/example.rb")
+      assert_empty offenses_for(rule_id, source, path: path)
+    end
+
+    def runner(rule_id, **options)
+      DurableRailsUpgradeHelper::Runner.new(paths: [], only: [rule_id],
+                                            config: DurableRailsUpgradeHelper::Config.new, **options)
+    end
+  end
+end

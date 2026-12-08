@@ -1,0 +1,36 @@
+# Changelog
+
+## [Unreleased]
+- Rules live one per file in `rules/<department>/<rule>.rb`; the registry
+  requires them by glob and registers every `Rule` under `Rules::` (ids come
+  from the constant path). `--require GLOB` and the config's `require:` load
+  extra rule files.
+- Each rule records `deprecated "X.Y", changelog: ...` and `removed "X.Y", ...`.
+  Offenses are labelled removal, deprecation, or upcoming relative to
+  `--target` (else the Gemfile.lock version); `--removals` and
+  `--deprecations` narrow scanning and fixing to one kind.
+- Rules record `deprecated_in`, `removed_in`, and the Rails CHANGELOG entries
+  they rest on; offenses show both versions. Several versions were corrected
+  against the changelogs (e.g. raise_on_missing_translations: 6.1/7.0).
+- `--from VERSION` skips patterns the app's current Rails already removed.
+- `--list-rules` groups rules by Rails version; `rake rules:doc` writes
+  docs/RULES.md; docs/CHANGELOG_COVERAGE.md maps 977 changelog entries to rules.
+- Fix: `use_sha1_digests = true` now becomes `hash_digest_class = ::Digest::SHA1`
+  instead of being deleted, which would have changed digests.
+- ERB templates are inspected and fixed (Ruby is extracted at the same byte
+  offsets, so fixes edit the template in place).
+- 32 more rules, from a comparison with synvert-snippets-ruby: Rails 4.0
+  constants and model settings, `confirm:`/`disable_with:` to `data:`,
+  `head` options, `env` in controllers, template names with formats,
+  `where.not` NOR/NAND, dirty tracking in after callbacks, errors-as-hash
+  methods, string middleware, `:dalli_store`, `show_exceptions` booleans,
+  `ActiveSupport::Dependencies` private API, Active Storage variant options,
+  Ruby 3 keyword-argument breakage, and removed Ruby APIs.
+- `--modernize` (and `modernize: true` in config) enables rules for code that
+  still works but has a newer idiom; they no longer run by default.
+- Offenses carry their own Rails version, so `--target` filters per setting.
+
+## [0.1.0] - 2026-12-08
+- Initial release: 29 rules covering Rails 4.0 through 8.0, `--scan`, `--fix`,
+  `--fix-unsafe`, `--diff`, `--target`, `--only`/`--except`, text and JSON
+  output, per-line disable comments, and `.rails-upgrade-helper.yml`.

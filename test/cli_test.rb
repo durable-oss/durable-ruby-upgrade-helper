@@ -1,0 +1,191 @@
+# frozen_string_literal: true
+
+require "stringio"
+require "json"
+
+class CLITest < Minitest::Test
+  MODEL = "class Post < ApplicationRecord\n  def x\n    update_attributes(a: 1)\n    created_at.to_s(:db)\n  end\nend\n"
+  CONTROLLER = "class PostsController < ApplicationController\n  before_filter :login\nend\n"
+
+  def setup
+    @dir = Dir.mktmpdir
+    FileUtils.mkdir_p(["#{@dir}/app/models", "#{@dir}/app/controllers", "#{@dir}/vendor/bundle"])
+    File.write("#{@dir}/app/models/post.rb", MODEL)
+    File.write("#{@dir}/app/controllers/posts_controller.rb", CONTROLLER)
+    File.write("#{@dir}/vendor/bundle/x.rb", CONTROLLER)
+    File.write("#{@dir}/Gemfile.lock", "GEM\n  specs:\n    rails (6.1.7)\n")
+  end
+
+  def teardown
+    FileUtils.rm_rf(@dir)
+  end
+
+  def cli(*args)
+    out = StringIO.new
+    err = StringIO.new
+    status = DurableRailsUpgradeHelper::CLI.start([*args, @dir], out: out, err: err)
+    [status, out.string, err.string]
+  end
+
+  def test_scan_is_the_default_and_writes_nothing
+    status, out, = cli
+    assert_equal 1, status
+    assert_includes out, "Rails 6.1.7 in Gemfile.lock"
+    assert_includes out, "posts_controller.rb:2:3: removal [Correctable] ActionController/FilterToAction"
+    assert_includes out, "3 offenses found (2 removals, 1 upcoming), 2 fixable with --fix, 1 more with --fix-unsafe"
+    refute_includes out, "vendor/bundle"
+    assert_equal MODEL, File.read("#{@dir}/app/models/post.rb")
+  end
+
+  def test_fix_writes_safe_fixes_and_prints_summary_only
+    status, out, = cli("--fix")
+    assert_equal 1, status
+    refute_includes out, "[Corrected]"
+    assert_includes out, "2 corrected, 1 remaining; 2 files changed"
+    assert_includes File.read("#{@dir}/app/controllers/posts_controller.rb"), "before_action :login"
+    model = File.read("#{@dir}/app/models/post.rb")
+    assert_includes model, "to_fs(:db)"
+    assert_includes model, "update_attributes"
+  end
+
+  def test_scan_and_fix_unsafe_lists_and_fixes_everything
+    status, out, = cli("--scan", "--fix-unsafe")
+    assert_equal 0, status
+    assert_equal 3, out.scan("[Corrected]").size
+    assert_includes File.read("#{@dir}/app/models/post.rb"), "update(a: 1)"
+  end
+
+  def test_diff_prints_patch_and_writes_nothing
+    status, out, err = cli("--diff")
+    assert_equal 1, status
+    assert_includes out, "-  before_filter :login\n+  before_action :login\n"
+    assert_includes err, "would change (nothing written)"
+    assert_equal CONTROLLER, File.read("#{@dir}/app/controllers/posts_controller.rb")
+  end
+
+  def test_only_and_except
+    _, out, = cli("--only", "FilterToAction")
+    assert_includes out, "1 offense found"
+    _, out, = cli("--except", "FilterToAction,UpdateAttributes")
+    assert_includes out, "1 offense found"
+  end
+
+  def test_from_skips_patterns_the_current_version_already_removed
+    # before_filter was removed in 5.1; to_s(:db) and update_attributes were not yet removed by 6.0.
+    _, out, = cli("--from", "6.0")
+    assert_includes out, "2 offenses found"
+    assert_includes out, "upgrading from Rails 6.0"
+    _, out, = cli("--from", "7.1")
+    assert_includes out, "0 offenses found"
+  end
+
+  def test_text_output_shows_removal_version
+    _, out, = cli
+    assert_includes out, "(Rails 5.0, removed in 5.1)"
+  end
+
+  def test_target
+    _, out, = cli("--target", "6.0")
+    assert_includes out, "2 offenses found"
+  end
+
+  def test_json
+    _, out, = cli("--format", "json")
+    data = JSON.parse(out)
+    assert_equal "6.1.7", data.dig("metadata", "rails_version")
+    assert_equal 3, data.dig("summary", "offenses")
+    rules = data["files"].flat_map { |f| f["offenses"].map { |o| o["rule"] } }
+    assert_includes rules, "ActiveSupport/ToFormattedString"
+  end
+
+  def test_config_file
+    File.write("#{@dir}/.rails-upgrade-helper.yml", "exclude:\n  - app/models/**/*\n")
+    _, out, = cli
+    assert_includes out, "1 offense found"
+  end
+
+  def test_list_rules
+    status, out, = cli("--list-rules")
+    assert_equal 0, status
+    assert_match(%r{Rails 5.0\n(  .*\n)*  ActionController/FilterToAction\s+removed 5.1\s+fix}, out)
+    refute_includes out, "ActionController/ParamsExpect"
+    _, out, = cli("--list-rules", "--modernize")
+    assert_match(%r{ActionController/ParamsExpect\s+modernize\s+unsafe fix}, out)
+  end
+
+  def test_errors_exit_two
+    status, _, err = cli("--only", "Bogus")
+    assert_equal 2, status
+    assert_includes err, "unknown rule: Bogus"
+  end
+
+  def test_modernize_flag
+    File.write("#{@dir}/app/controllers/posts_controller.rb",
+               "class PostsController < ApplicationController\n  def p = params.require(:post).permit(:title)\nend\n")
+    _, out, = cli
+    assert_includes out, "2 offenses found"
+    _, out, = cli("--modernize")
+    assert_includes out, "3 offenses found"
+    assert_includes out, "ActionController/ParamsExpect"
+  end
+
+  def test_erb_layouts_with_yield_are_inspected
+    FileUtils.mkdir_p("#{@dir}/app/views/layouts")
+    File.write("#{@dir}/app/views/layouts/application.html.erb",
+               "<body><%= yield %><%= Time.now.to_s(:db) %></body>\n")
+    _, out, = cli
+    refute_includes out, "with errors"
+    assert_includes out, "application.html.erb:1:"
+  end
+
+  def test_phases_against_gemfile_lock_version
+    _, out, = cli
+    assert_includes out, "phases judged against Rails 6.1.7"
+    assert_includes out, "(2 removals, 1 upcoming)"
+    assert_includes out, "post.rb:4:16: upcoming"
+  end
+
+  def test_removals_and_deprecations_flags
+    _, out, = cli("--removals")
+    assert_includes out, "2 offenses found (2 removals)"
+    _, out, = cli("--deprecations")
+    assert_includes out, "1 offense found (1 upcoming)"
+    _, out, = cli("--deprecations", "--target", "7.0")
+    assert_includes out, "1 offense found (1 deprecation)"
+  end
+
+  def test_fix_only_removals
+    cli("--fix", "--removals")
+    assert_includes File.read("#{@dir}/app/controllers/posts_controller.rb"), "before_action"
+    assert_includes File.read("#{@dir}/app/models/post.rb"), "to_s(:db)"
+  end
+
+  def test_require_loads_plugin_rules
+    FileUtils.mkdir_p("#{@dir}/upgrade_rules")
+    File.write("#{@dir}/upgrade_rules/no_sleep.rb", <<~RUBY)
+      module DurableRailsUpgradeHelper
+        module Rules
+          module Custom
+            class NoSleep < Rule
+              summary "No sleep in models."
+              deprecated "1.0"
+              def on_call(node)
+                add_offense(node) if node.name == :sleep && node.receiver.nil?
+              end
+            end
+          end
+        end
+      end
+    RUBY
+    File.write("#{@dir}/app/models/post.rb", "class Post < ApplicationRecord\n  def x = sleep(1)\nend\n")
+    _, out, = cli("--require", "#{@dir}/upgrade_rules/*.rb", "--only", "Custom/NoSleep")
+    assert_includes out, "Custom/NoSleep: No sleep in models."
+  end
+
+  def test_clean_project_exits_zero
+    FileUtils.rm_rf("#{@dir}/app")
+    status, out, = cli
+    assert_equal 0, status
+    assert_includes out, "0 offenses found"
+  end
+end

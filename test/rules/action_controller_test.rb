@@ -1,0 +1,76 @@
+# frozen_string_literal: true
+
+class ActionControllerRulesTest < Minitest::Test
+  CONTROLLER = "app/controllers/posts_controller.rb"
+
+  def test_filter_to_action
+    assert_fix "FilterToAction", "before_filter :login\nskip_around_filter :x, only: :show\n",
+               "before_action :login\nskip_around_action :x, only: :show\n", path: CONTROLLER
+  end
+
+  def test_filter_with_receiver_is_ignored
+    assert_no_offense "FilterToAction", "foo.before_filter :x\n", path: CONTROLLER
+  end
+
+  def test_skip_filter_is_reported_without_fix
+    assert_no_fix "FilterToAction", "skip_filter :x\n", path: CONTROLLER
+  end
+
+  def test_render_text_is_unsafe
+    source = "render text: \"ok\", status: 200\n"
+    assert_fix "RenderText", source, source, path: CONTROLLER
+    assert_fix "RenderText", source, "render plain: \"ok\", status: 200\n", path: CONTROLLER, unsafe: true
+  end
+
+  def test_render_text_hash_rocket
+    assert_fix "RenderText", "render :text => \"ok\"\n", "render :plain => \"ok\"\n", path: CONTROLLER, unsafe: true
+  end
+
+  def test_render_nothing
+    assert_fix "RenderNothing", "render nothing: true\n", "head :ok\n", path: CONTROLLER
+    assert_fix "RenderNothing", "render(nothing: true, status: 204)\n", "head 204\n", path: CONTROLLER
+  end
+
+  def test_render_nothing_with_other_options_is_not_fixed
+    assert_no_fix "RenderNothing", "render nothing: true, layout: false\n", path: CONTROLLER
+  end
+
+  def test_redirect_to_back
+    assert_fix "RedirectToBack", "redirect_to :back, alert: \"No\"\n",
+               "redirect_back(fallback_location: root_path, alert: \"No\")\n", path: CONTROLLER, unsafe: true
+  end
+
+  def test_redirect_to_other_targets_is_ignored
+    assert_no_offense "RedirectToBack", "redirect_to root_path\nredirect_to :index\n", path: CONTROLLER
+  end
+
+  def test_http_positional_arguments
+    path = "test/controllers/posts_controller_test.rb"
+    assert_fix "HttpPositionalArguments", "get :show, id: 1, format: :json\n",
+               "get :show, params: { id: 1, format: :json }\n", path: path
+    assert_fix "HttpPositionalArguments", "post :create, { a: 1 }, { user_id: 2 }\n",
+               "post :create, params: { a: 1 }, session: { user_id: 2 }\n", path: path
+    assert_fix "HttpPositionalArguments", "patch \"/posts/1\", { a: 1 }\n",
+               "patch \"/posts/1\", params: { a: 1 }\n", path: "spec/requests/posts_spec.rb"
+  end
+
+  def test_http_new_style_is_ignored
+    path = "test/controllers/posts_controller_test.rb"
+    assert_no_offense "HttpPositionalArguments", "get :show, params: { id: 1 }\n", path: path
+    assert_no_offense "HttpPositionalArguments", "get :index, format: :json\n", path: path
+    assert_no_offense "HttpPositionalArguments", "get :index, xhr: true, params: { q: 1 }\n", path: path
+  end
+
+  def test_http_positional_arguments_only_in_tests
+    assert_no_offense "HttpPositionalArguments", "get \"/posts\", to: \"posts#index\"\n", path: "config/routes.rb"
+  end
+
+  def test_respond_with
+    offenses = offenses_for("RespondWith", "respond_to :html, :json\nrespond_with @post\n", path: CONTROLLER)
+    assert_equal [1, 2], offenses.map(&:line)
+  end
+
+  def test_respond_to_block_is_ignored
+    assert_no_offense "RespondWith", "respond_to do |format|\n  format.html\nend\n", path: CONTROLLER
+  end
+end

@@ -44,6 +44,8 @@ class ActiveRecordRulesTest < Minitest::Test
     assert_fix "LambdaScope", "scope :live, where(live: true).order(:id)\n",
                "scope :live, -> { where(live: true).order(:id) }\n"
     assert_no_offense "LambdaScope", "scope :live, -> { where(live: true) }\nscope :x, lambda { all }\n"
+    assert_fix "LambdaScope", "default_scope where(deleted: false)\n", "default_scope -> { where(deleted: false) }\n"
+    assert_no_offense "LambdaScope", "default_scope { where(a: 1) }\ndefault_scope -> { all }\n"
   end
 
   def test_dynamic_finders
@@ -87,8 +89,19 @@ class ActiveRecordRulesTest < Minitest::Test
     assert_no_offense "ErrorsAppend", "list[:a] << 1\n"
   end
 
+  def test_errors_hash_methods_from_6_1_list
+    assert_fix "ErrorsHashMethods", "errors.each { |attr, msg| puts attr }\n",
+               "errors.map { |error| [error.attribute, error.message] }.each { |attr, msg| puts attr }\n"
+    assert_no_offense "ErrorsHashMethods", "errors.each { |error| puts error }\nlist.each { |a, b| }\n"
+    source = "errors.messages[:a] = [\"x\"]\nerrors.messages[:a] << \"y\"\nerrors.details[:a].clear\nerrors.to_xml\n"
+    assert_equal 4, offenses_for("ErrorsHashMethods", source).size
+    assert_no_offense "ErrorsHashMethods", "x = errors.messages[:a]\nhash[:a] << 1\n"
+  end
+
   def test_errors_add_on
     assert_equal 1, offenses_for("ErrorsAddOn", "errors.add_on_blank(:name)\n").size
+    assert_equal 2, offenses_for("ErrorsAddOn", "errors.get(:a)\nrecord.errors.set(:a, [\"x\"])\n").size
+    assert_no_offense "ErrorsAddOn", "cache.get(:a)\nset(:a, 1)\n"
   end
 
   def test_enum_keyword_arguments

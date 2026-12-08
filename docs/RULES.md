@@ -33,10 +33,32 @@ Replace constants that Rails renamed or removed.
 - Fix: safe
 - CHANGELOG:
   - 4.0 actionpack: Deprecated ActionController::IntegrationTest / Request / Response / Routing / ... in favour of ActionDispatch
+  - 4.0 activesupport: BufferedLogger is deprecated. Use ActiveSupport::Logger
+  - 4.0 activesupport: Deprecate ActiveSupport::BasicObject in favor of ActiveSupport::ProxyObject
+  - 4.0 activesupport: Remove meaningless ActiveSupport::FrozenObjectError, which was just an alias of RuntimeError
   - 4.1 actionpack: Remove deprecated constants from Action Controller
+  - 4.1 activesupport: Remove deprecated BufferedLogger, use ActiveSupport::Logger instead
+  - 4.1 activesupport: Remove deprecated ActiveSupport::BasicObject, use ActiveSupport::ProxyObject instead
   - 5.0 activesupport: Deprecate MissingSourceFile in favor of LoadError
+  - 5.0 actionpack: Accessing mime types via constants like Mime::HTML is deprecated
+  - 5.0 activesupport: Removed ActiveSupport::Concurrency::Latch, superseded by Concurrent::CountDownLatch
+  - 5.0 railties: Remove deprecated RAILS_CACHE constant
   - 5.1 activesupport: Remove deprecated constant MissingSourceFile
   - 5.1 activesupport: Soft-deprecated the top-level HashWithIndifferentAccess constant
+  - 5.1 actionpack: Remove deprecated access to mime types through constants
+  - 5.1 actionpack: Deprecate ActionDispatch::ParamsParser::ParseError in favor of ActionDispatch::Http::Parameters::ParseError
+  - 5.1 activesupport: Remove deprecated class ActiveSupport::Concurrency::Latch
+  - 5.2 actionpack: Remove deprecated ActionController::ParamsParser::ParseError
+  - 6.0 actionpack: Deprecate ActionDispatch::Http::ParameterFilter in favor of ActiveSupport::ParameterFilter
+  - 6.0 activesupport: Deprecate the use of LoggerSilence in favor of ActiveSupport::LoggerSilence
+  - 6.1 actionpack: Remove deprecated ActionDispatch::Http::ParameterFilter
+  - 6.1 activesupport: Remove deprecated LoggerSilence constant
+  - 7.1 railties: Deprecate Rails::Generators::Testing::Behaviour in favor of Rails::Generators::Testing::Behavior
+  - 7.2 activerecord: The constant ActiveRecord::ImmutableRelation has been deprecated
+  - 7.2 activesupport: Deprecate ActiveSupport::ProxyObject in favor of Ruby's built-in BasicObject
+  - 7.2 railties: Remove deprecated Rails::Generators::Testing::Behaviour
+  - 8.0 activerecord: Delete the deprecated constant ActiveRecord::ImmutableRelation
+  - 8.0 activesupport: Remove deprecated ActiveSupport::ProxyObject
 
 ## Rails 3.1
 
@@ -140,10 +162,38 @@ Delete configuration settings that Rails removed.
 - Fix: safe
 - CHANGELOG:
   - 4.1 railties: Remove deprecated config.whiny_nils option
+  - 4.1 railties: Removed deprecated threadsafe! from Rails Config
+  - 5.0 activerecord: Remove deprecated ActiveRecord::Base.disable_implicit_join_references=
   - 5.1 activerecord: Remove deprecated #raise_in_transactional_callbacks configuration
+  - 5.1 actionpack: Deprecate config.action_controller.raise_on_unfiltered_parameters
+  - 6.0 railties: Remove deprecated config.secret_token
+  - 6.1 actionview: Remove deprecated config.action_view.finalize_compiled_template_methods
+  - 6.1 activestorage: Remove deprecated config.active_storage.queue
   - 6.1 activerecord: Remove deprecated config.active_record.sqlite3.represent_boolean_as_integer
+  - 7.0 actionpack: Remove deprecated ActionDispatch::Response.return_only_media_type_on_content_type
+  - 7.0 activejob: Remove deprecated :return_false_on_aborted_enqueue option
+  - 7.0 activerecord: Remove deprecated ActiveRecord::Base.allow_unsafe_raw_sql
   - 7.0 activesupport: Remove deprecated config.active_support.use_sha1_digests
+  - 7.0 actionpack: Deprecate config.action_controller.urlsafe_csrf_tokens
+  - 7.0 activejob: Deprecated config.active_job.skip_after_callbacks_if_terminated
   - 7.1 activerecord: Remove ActiveRecord.legacy_connection_handling
+  - 7.2 actionpack: Remove deprecated config.action_dispatch.return_only_request_media_type_on_content_type
+  - 7.2 actionmailer: Remove deprecated config.action_mailer.preview_path
+  - 7.2 activerecord: Remove deprecated config.active_record.suppress_multiple_database_warning
+  - 7.2 activestorage: Remove deprecated config.active_storage.replace_on_assign_to_many
+  - 7.2 activestorage: Remove deprecated config.active_storage.silence_invalid_content_types_warning
+  - 7.2 activesupport: Remove deprecated config.active_support.use_rfc4122_namespaced_uuids
+  - 7.2 activesupport: Remove deprecated config.active_support.remove_deprecated_time_with_zone_name
+  - 7.2 activesupport: Remove deprecated config.active_support.disable_to_s_conversion
+  - 7.2 railties: Remove deprecated Rails.config.enable_dependency_loading
+  - 8.0 actionpack: Remove config.action_controller.allow_deprecated_parameters_hash_equality
+  - 8.0 activejob: Remove deprecated config.active_job.use_big_decimal_serializer
+  - 8.0 activerecord: Remove deprecated config.active_record.commit_transaction_on_non_local_return
+  - 8.0 activerecord: Remove deprecated config.active_record.allow_deprecated_singular_associations_name
+  - 8.0 activerecord: Remove deprecated config.active_record.warn_on_records_fetched_greater_than
+  - 8.0 activerecord: Remove deprecated config.active_record.sqlite3_deprecated_warning
+  - 8.0 railties: Remove deprecated config.read_encrypted_secrets
+  - 8.1 actionpack: Deprecate config.action_dispatch.ignore_leading_brackets
 
 ### Rails/RenamedConfiguration
 
@@ -159,6 +209,10 @@ Rename configuration settings that Rails renamed.
   - 5.0 railties: Deprecate config.serve_static_files in favor of config.public_file_server.enabled
   - 5.0 railties: Deprecate config.static_cache_control in favor of config.public_file_server.headers
   - 5.1 railties: Remove deprecated config.serve_static_files / config.static_cache_control
+  - 5.1 activerecord: The flag error_on_ignored_order_or_limit has been deprecated in favor of error_on_ignored_order
+  - 5.2 activerecord: Remove deprecated configuration .error_on_ignored_order_or_limit
+  - 7.0 activerecord: Deprecate partial_writes in favor of partial_inserts and partial_updates
+  - 7.1 activerecord: Remove deprecated config.active_record.partial_writes
 
 ### Routing/MatchWithoutVia
 
@@ -230,6 +284,7 @@ Use *_action callbacks instead of *_filter.
 - CHANGELOG:
   - 4.0 actionpack: Rename all action callbacks from *_filter to *_action
   - 5.0 actionpack: Deprecate all *_filter callbacks in favor of *_action callbacks
+  - 5.0 actionpack: Deprecate AbstractController#skip_action_callback in favor of individual skip_callback methods
   - 5.1 actionpack: Remove deprecated before_filter, skip_filter, ... methods
 
 ### ActionController/HeadOptionsOnly
@@ -317,7 +372,7 @@ Jobs should inherit from ApplicationJob.
 
 ### ActiveModel/ErrorsAddOn
 
-errors.add_on_blank/add_on_empty were removed; use errors.add(attr, :blank/:empty).
+errors.add_on_blank/add_on_empty/get/set were removed; use errors.add and errors[].
 
 - Kind: deprecation
 - Deprecated in: 5.0
@@ -325,6 +380,7 @@ errors.add_on_blank/add_on_empty were removed; use errors.add(attr, :blank/:empt
 - Fix: report only
 - CHANGELOG:
   - 5.0 activemodel: Deprecate ActiveModel::Errors#add_on_empty and #add_on_blank with no replacement
+  - 5.0 activemodel: Deprecate ActiveModel::Errors#get, #set and #[]= methods that have inconsistent behavior
   - 5.1 activemodel: Removed deprecated methods in ActiveModel::Errors: #get, #set, []=, add_on_empty and add_on_blank
 
 ### ActiveModel/ErrorsAppend

@@ -14,6 +14,7 @@ class ActionControllerRulesTest < Minitest::Test
 
   def test_skip_filter_is_reported_without_fix
     assert_no_fix "FilterToAction", "skip_filter :x\n", path: CONTROLLER
+    assert_no_fix "FilterToAction", "skip_action_callback :x\n", path: CONTROLLER
   end
 
   def test_render_text_is_unsafe

@@ -12,7 +12,29 @@ module DurableRailsUpgradeHelper
           "4.1 actionpack: Remove deprecated constants from Action Controller",
           "5.0 activesupport: Deprecate MissingSourceFile in favor of LoadError",
           "5.1 activesupport: Remove deprecated constant MissingSourceFile",
-          "5.1 activesupport: Soft-deprecated the top-level HashWithIndifferentAccess constant"
+          "5.1 activesupport: Soft-deprecated the top-level HashWithIndifferentAccess constant",
+          "4.0 activesupport: BufferedLogger is deprecated. Use ActiveSupport::Logger",
+          "4.0 activesupport: Deprecate ActiveSupport::BasicObject in favor of ActiveSupport::ProxyObject",
+          "4.0 activesupport: Remove meaningless ActiveSupport::FrozenObjectError, which was just an alias of RuntimeError",
+          "4.1 activesupport: Remove deprecated BufferedLogger, use ActiveSupport::Logger instead",
+          "4.1 activesupport: Remove deprecated ActiveSupport::BasicObject, use ActiveSupport::ProxyObject instead",
+          "5.0 actionpack: Accessing mime types via constants like Mime::HTML is deprecated",
+          "5.0 activesupport: Removed ActiveSupport::Concurrency::Latch, superseded by Concurrent::CountDownLatch",
+          "5.0 railties: Remove deprecated RAILS_CACHE constant",
+          "5.1 actionpack: Remove deprecated access to mime types through constants",
+          "5.1 actionpack: Deprecate ActionDispatch::ParamsParser::ParseError in favor of ActionDispatch::Http::Parameters::ParseError",
+          "5.1 activesupport: Remove deprecated class ActiveSupport::Concurrency::Latch",
+          "5.2 actionpack: Remove deprecated ActionController::ParamsParser::ParseError",
+          "6.0 actionpack: Deprecate ActionDispatch::Http::ParameterFilter in favor of ActiveSupport::ParameterFilter",
+          "6.0 activesupport: Deprecate the use of LoggerSilence in favor of ActiveSupport::LoggerSilence",
+          "6.1 actionpack: Remove deprecated ActionDispatch::Http::ParameterFilter",
+          "6.1 activesupport: Remove deprecated LoggerSilence constant",
+          "7.1 railties: Deprecate Rails::Generators::Testing::Behaviour in favor of Rails::Generators::Testing::Behavior",
+          "7.2 activerecord: The constant ActiveRecord::ImmutableRelation has been deprecated",
+          "7.2 activesupport: Deprecate ActiveSupport::ProxyObject in favor of Ruby's built-in BasicObject",
+          "7.2 railties: Remove deprecated Rails::Generators::Testing::Behaviour",
+          "8.0 activerecord: Delete the deprecated constant ActiveRecord::ImmutableRelation",
+          "8.0 activesupport: Remove deprecated ActiveSupport::ProxyObject"
         )
         summary "Replace constants that Rails renamed or removed."
         autocorrect :safe
@@ -32,8 +54,26 @@ module DurableRailsUpgradeHelper
           "ActionController::Response" => ["ActionDispatch::Response", "4.0", "4.1"],
           "ActionController::Routing" => ["ActionDispatch::Routing", "4.0", "4.1"],
           "MissingSourceFile" => ["LoadError", "5.0", "5.1"],
-          "HashWithIndifferentAccess" => ["ActiveSupport::HashWithIndifferentAccess", "5.1", nil]
-        }.freeze
+          "HashWithIndifferentAccess" => ["ActiveSupport::HashWithIndifferentAccess", "5.1", nil],
+          "ActiveSupport::BufferedLogger" => ["ActiveSupport::Logger", "4.0", "4.1"],
+          "ActiveSupport::BasicObject" => ["ActiveSupport::ProxyObject", "4.0", "4.1"],
+          "ActiveSupport::FrozenObjectError" => ["RuntimeError", "4.0", "4.0"],
+          "RAILS_CACHE" => ["Rails.cache", "5.0", "5.0"],
+          "ActiveSupport::Concurrency::Latch" => ["Concurrent::CountDownLatch", "5.0", "5.1"],
+          "ActionDispatch::ParamsParser::ParseError" => ["ActionDispatch::Http::Parameters::ParseError", "5.1", "5.2"],
+          "ActionController::ParamsParser::ParseError" => ["ActionDispatch::Http::Parameters::ParseError", "5.1", "5.2"],
+          "ActionDispatch::Http::ParameterFilter" => ["ActiveSupport::ParameterFilter", "6.0", "6.1"],
+          "LoggerSilence" => ["ActiveSupport::LoggerSilence", "6.0", "6.1"],
+          "Rails::Generators::Testing::Behaviour" => ["Rails::Generators::Testing::Behavior", "7.1", "7.2"],
+          "ActiveRecord::ImmutableRelation" => ["ActiveRecord::UnmodifiableRelation", "7.2", "8.0"],
+          "ActiveSupport::ProxyObject" => ["BasicObject", "7.2", "8.0"]
+        }.merge(
+          # Mime::HTML => Mime[:html], for the types Rails registers by default.
+          %i[html text js css ics csv vcf vtt png jpeg gif bmp tiff svg mpeg mp3 ogg m4a webm mp4 otf ttf woff
+             woff2 xml rss atom yaml multipart_form url_encoded_form json pdf zip gzip].to_h do |type|
+            ["Mime::#{type.upcase}", ["Mime[:#{type}]", "5.0", "5.1"]]
+          end
+        ).freeze
 
         # @param file [SourceFile]
         def initialize(file)

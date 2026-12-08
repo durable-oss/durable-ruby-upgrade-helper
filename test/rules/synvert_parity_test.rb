@@ -184,6 +184,8 @@ class SynvertParityTest < Minitest::Test
     assert_fix "MiddlewareStrings", "config.middleware.insert_before \"Rack::Runtime\", \"Rack::Attack\"\n",
                "config.middleware.insert_before Rack::Runtime, Rack::Attack\n", path: "config/application.rb"
     assert_no_offense "MiddlewareStrings", "config.middleware.use Rack::Attack\n", path: "config/application.rb"
+    assert_fix "MiddlewareStrings", "config.middleware.delete :\"Rack::Lock\"\nconfig.middleware.use :Foo\n",
+               "config.middleware.delete Rack::Lock\nconfig.middleware.use Foo\n", path: "config/application.rb"
   end
 
   def test_dalli_store

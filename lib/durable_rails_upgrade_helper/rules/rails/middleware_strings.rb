@@ -23,9 +23,10 @@ module DurableRailsUpgradeHelper
           args = arguments(node)
           positions.each do |i|
             arg = args[i]
-            next unless arg.is_a?(Prism::StringNode) && CONSTANT.match?(arg.unescaped)
+            next unless (arg.is_a?(Prism::StringNode) || arg.is_a?(Prism::SymbolNode)) && CONSTANT.match?(arg.unescaped)
 
-            add_offense(arg, message: "String middleware names were deprecated in Rails 5.0; use `#{arg.unescaped}`.") do |c|
+            kind = arg.is_a?(Prism::StringNode) ? "String" : "Symbol"
+            add_offense(arg, message: "#{kind} middleware names were deprecated in Rails 5.0; use `#{arg.unescaped}`.") do |c|
               c.replace(arg, arg.unescaped)
             end
           end

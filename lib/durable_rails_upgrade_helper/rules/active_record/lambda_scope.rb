@@ -13,11 +13,12 @@ module DurableRailsUpgradeHelper
         # @param node [Prism::CallNode]
         # @return [void]
         def on_call(node)
-          return unless node.name == :scope && node.receiver.nil?
+          return unless %i[scope default_scope].include?(node.name) && node.receiver.nil?
 
-          body = arguments(node)[1]
+          body = arguments(node)[node.name == :scope ? 1 : 0]
           return unless body.is_a?(Prism::CallNode) && body.block.nil?
           return if %i[lambda proc].include?(body.name) || body.name == :new
+          return if node.name == :default_scope && arguments(node).size != 1
 
           add_offense(body, message: "Scope bodies must be callable since Rails 4.0; wrap in `-> { }`.") do |c|
             c.replace(body, "-> { #{body.slice} }")

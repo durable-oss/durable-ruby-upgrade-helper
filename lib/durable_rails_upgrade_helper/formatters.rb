@@ -80,7 +80,11 @@ module DurableRailsUpgradeHelper
         line = +"#{plural(report.files.size, "file")} inspected, #{plural(report.offense_count, "offense")} found"
         counts = report.phase_counts
         unless counts.empty?
-          parts = PHASE_LABELS.filter_map { |key, (label, _)| plural(counts[key], label) if counts[key] }
+          parts = PHASE_LABELS.filter_map do |key, (label, _)|
+            next unless counts[key]
+
+            key == :upcoming ? "#{counts[key]} upcoming" : plural(counts[key], label)
+          end
           line << " (#{parts.join(", ")})"
         end
         if report.fix

@@ -56,6 +56,50 @@ class OtherRulesTest < Minitest::Test
                "x\n", path: CONFIG
   end
 
+  def test_removed_settings_delete_only_when_behavior_is_kept
+    assert_fix "RemovedConfiguration", "a\nconfig.action_controller.urlsafe_csrf_tokens = true\n", "a\n", path: CONFIG
+    offense = offenses_for("RemovedConfiguration", "config.action_controller.urlsafe_csrf_tokens = false\n",
+                           path: CONFIG).first
+    assert_nil offense.correction
+    assert_includes offense.message, "changes behavior"
+    assert_fix "RemovedConfiguration", "a\nRails.application.config.enable_dependency_loading = true\n", "a\n",
+               path: CONFIG
+    offense = offenses_for("RemovedConfiguration", "config.enable_dependency_loading = true\n", path: CONFIG).first
+    assert_equal ["7.1", "7.2"], [offense.deprecated_in, offense.removed_in]
+  end
+
+  def test_removed_settings_on_class_receivers
+    assert_fix "RemovedConfiguration", "a\nActiveRecord::Base.legacy_connection_handling = false\n", "a\n", path: CONFIG
+    offense = offenses_for("RemovedConfiguration", "ActiveRecord.legacy_connection_handling = true\n", path: CONFIG).first
+    assert_nil offense.correction
+    assert_includes offense.message, "connection handling"
+    assert_no_offense "RemovedConfiguration", "Foo.legacy_connection_handling = true\n", path: CONFIG
+  end
+
+  def test_removed_settings_with_hint_only_report
+    assert_no_fix "RemovedConfiguration", "config.threadsafe!\n", path: CONFIG
+    assert_no_fix "RemovedConfiguration", "config.action_mailer.preview_path = \"spec/previews\"\n", path: CONFIG
+  end
+
+  def test_renamed_settings
+    assert_fix "RenamedConfiguration", "config.active_record.error_on_ignored_order_or_limit = true\n",
+               "config.active_record.error_on_ignored_order = true\n", path: CONFIG
+    assert_fix "RenamedConfiguration", "  config.active_record.partial_writes = false\n",
+               "  config.active_record.partial_inserts = false\n  config.active_record.partial_updates = false\n",
+               path: CONFIG
+    assert_fix "RenamedConfiguration", "ActiveRecord::Base.partial_writes = true\n",
+               "ActiveRecord::Base.partial_inserts = true\nActiveRecord::Base.partial_updates = true\n", path: CONFIG
+  end
+
+  def test_renamed_constants_added_from_changelogs
+    assert_fix "RenamedConstants", "respond_to Mime::HTML, Mime::JSON\nx = RAILS_CACHE\n",
+               "respond_to Mime[:html], Mime[:json]\nx = Rails.cache\n"
+    assert_fix "RenamedConstants", "class P < ActiveSupport::BasicObject; end\n", "class P < BasicObject; end\n"
+    assert_fix "RenamedConstants", "rescue_from ActionDispatch::ParamsParser::ParseError\n",
+               "rescue_from ActionDispatch::Http::Parameters::ParseError\n"
+    assert_no_offense "RenamedConstants", "Mime::Type.lookup(x)\nMime::ALL\n"
+  end
+
   def test_use_sha1_digests_true_keeps_sha1
     assert_fix "RemovedConfiguration", "config.active_support.use_sha1_digests = true\n",
                "config.active_support.hash_digest_class = ::Digest::SHA1\n", path: CONFIG

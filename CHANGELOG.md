@@ -1,6 +1,19 @@
 # Changelog
 
 ## [Unreleased]
+- Rails/RemovedConfiguration covers 26 more settings from the 5.x-8.1
+  changelogs. A setting that is only deprecated is deleted only when it holds
+  the value Rails now always uses; other values are reported. Class-level
+  setters such as `ActiveRecord::Base.legacy_connection_handling =` count too.
+- Rails/RenamedConfiguration: `error_on_ignored_order_or_limit`, and
+  `partial_writes` split into `partial_inserts` / `partial_updates`.
+- Rails/RenamedConstants: `Mime::HTML` and friends, `RAILS_CACHE`,
+  `BufferedLogger`, `ActiveSupport::BasicObject`/`ProxyObject`,
+  `ParamsParser::ParseError`, `Http::ParameterFilter`, `LoggerSilence`,
+  `ImmutableRelation`, and others.
+- Gaps closed: `skip_action_callback`, `default_scope where(...)`,
+  `errors.get`/`set`, symbol middleware names, `errors.each { |attr, msg| }`,
+  `errors.to_xml`, and writes through `errors.messages`/`details`.
 - Rules live one per file in `rules/<department>/<rule>.rb`; the registry
   requires them by glob and registers every `Rule` under `Rules::` (ids come
   from the constant path). `--require GLOB` and the config's `require:` load

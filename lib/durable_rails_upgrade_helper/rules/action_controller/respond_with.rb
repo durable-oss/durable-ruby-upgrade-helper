@@ -11,11 +11,14 @@ module DurableRailsUpgradeHelper
           "5.0 actionpack: Remove respond_to/respond_with placeholder methods, this functionality has been extracted to the responders gem"
         )
         summary "respond_with and class-level respond_to need the responders gem."
+        # Elsewhere respond_to(:x) is usually Object#respond_to? or RSpec's matcher.
+        files "**/app/controllers/**/*.rb"
 
         # @param node [Prism::CallNode]
         # @return [void]
         def on_call(node)
           return unless node.receiver.nil?
+          return if locked_gem?("responders")
 
           if node.name == :respond_with
             add_offense(node.message_loc, message: "`respond_with` moved to the responders gem in Rails 4.2; " \

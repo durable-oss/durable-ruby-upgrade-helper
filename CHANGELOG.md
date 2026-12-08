@@ -15,6 +15,9 @@
 - ActiveSupport/RemovedRequires (core_ext and rails/ files Rails deleted),
   ActiveJob/RetryOnExponentiallyLonger, ActiveSupport/CacheStorePoolOptions,
   ActiveRecord/ClassNameConstant, ActiveSupport/StringCallbackConditions.
+- Fix: ActionController/RespondWith only looks at controllers (it flagged
+  RSpec's `respond_to(:x)` matcher) and stays quiet when Gemfile.lock has
+  the responders gem. Rules can ask `locked_gem?(name)`.
 - docs/CHANGELOG_COVERAGE.md: 217 of 977 entries now covered (was 80).
 - Rails/RemovedConfiguration covers 26 more settings from the 5.x-8.1
   changelogs. A setting that is only deprecated is deleted only when it holds

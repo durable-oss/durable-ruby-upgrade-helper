@@ -71,6 +71,19 @@ class ActionControllerRulesTest < Minitest::Test
     assert_equal [1, 2], offenses.map(&:line)
   end
 
+  def test_respond_with_skipped_outside_controllers_and_with_responders
+    assert_no_offense "RespondWith", "it { expect(x).to respond_to(:name) }\n", path: "spec/models/x_spec.rb"
+    source = "respond_to :html\nrespond_with @post\n"
+    counts = [nil, "    responders (3.1.1)\n"].map do |locked|
+      Dir.mktmpdir do |dir|
+        File.write("#{dir}/Gemfile.lock", "GEM\n  specs:\n    rails (5.0.0)\n#{locked}")
+        FileUtils.mkdir_p("#{dir}/app/controllers")
+        runner("RespondWith").process_source(source, path: "#{dir}/app/controllers/posts_controller.rb").offenses.size
+      end
+    end
+    assert_equal [2, 0], counts
+  end
+
   def test_respond_to_block_is_ignored
     assert_no_offense "RespondWith", "respond_to do |format|\n  format.html\nend\n", path: CONTROLLER
   end

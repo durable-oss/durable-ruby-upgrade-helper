@@ -400,6 +400,35 @@ module DurableRailsUpgradeHelper
 
     # Text from the start of a call's message to the end of its arguments,
     # i.e. the part to replace when rewriting +recv.foo(a)+ to +recv.bar(b)+.
+    # Whether the nearest Gemfile.lock above the file locks +name+, e.g. an
+    # extracted gem (responders) that keeps the old API working.
+    # @param name [String]
+    # @return [Boolean]
+    def locked_gem?(name)
+      lockfile = Rule.lockfile_for(File.dirname(File.expand_path(file.path)))
+      !lockfile.nil? && Rule.locked_gems(lockfile).include?(name)
+    end
+
+    class << self
+      # @api private
+      # @return [String, nil] nearest Gemfile.lock at or above +dir+
+      def lockfile_for(dir)
+        @lockfiles ||= {}
+        return @lockfiles[dir] if @lockfiles.key?(dir)
+
+        candidate = File.join(dir, "Gemfile.lock")
+        parent = File.dirname(dir)
+        @lockfiles[dir] = File.file?(candidate) ? candidate : (parent == dir ? nil : lockfile_for(parent))
+      end
+
+      # @api private
+      # @return [Set<String>] gem names in a lockfile's specs
+      def locked_gems(lockfile)
+        @locked_gems ||= {}
+        @locked_gems[lockfile] ||= File.foreach(lockfile).filter_map { |line| line[/\A {4}([\w.-]+) \(/, 1] }.to_set
+      end
+    end
+
     def message_through_arguments(node)
       last = node.closing_loc || node.arguments&.location || node.message_loc
       node.message_loc.start_offset...last.end_offset

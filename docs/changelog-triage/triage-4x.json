@@ -549,14 +549,14 @@
     "component": "activerecord",
     "kind": "deprecation",
     "summary": "Model.scoped deprecated for Model.all; Relation#all deprecated",
-    "verdict": "candidate",
+    "verdict": "covered",
     "pattern": "Model.scoped / relation.scoped",
     "replacement": "Model.all",
     "autofix": "safe",
     "audience": "app",
     "confidence": "high",
     "note": "Model.all(options) is covered by ActiveRecord/FinderOptions; relation.all returning an array is not syntactically distinguishable.",
-    "rule": null
+    "rule": "ActiveRecord/RenamedMethods"
   },
   {
     "version": "4.0",
@@ -607,7 +607,7 @@
     "component": "activerecord",
     "kind": "deprecation",
     "summary": "Eager-evaluated scopes (scope/default_scope without callable) deprecated",
-    "verdict": "partial",
+    "verdict": "covered",
     "rule": "ActiveRecord/LambdaScope",
     "pattern": "default_scope where(...) / default_scope order(...) (non-block, non-callable argument)",
     "replacement": "default_scope { where(...) }",
@@ -694,14 +694,14 @@
     "component": "activesupport",
     "kind": "removal",
     "summary": "ActiveSupport::FrozenObjectError removed (was RuntimeError alias)",
-    "verdict": "candidate",
+    "verdict": "covered",
     "pattern": "ActiveSupport::FrozenObjectError (constant, e.g. rescue ActiveSupport::FrozenObjectError)",
     "replacement": "RuntimeError",
     "autofix": "safe",
     "audience": "app",
     "confidence": "high",
     "note": "Constant rename.",
-    "rule": null
+    "rule": "Rails/RenamedConstants"
   },
   {
     "version": "4.0",
@@ -745,14 +745,14 @@
     "component": "activesupport",
     "kind": "deprecation",
     "summary": "ActiveSupport::BasicObject deprecated for ActiveSupport::ProxyObject",
-    "verdict": "candidate",
+    "verdict": "covered",
     "pattern": "ActiveSupport::BasicObject (constant, e.g. class X < ActiveSupport::BasicObject)",
     "replacement": "ActiveSupport::ProxyObject",
     "autofix": "safe",
     "audience": "app",
     "confidence": "high",
     "note": "Constant rename. Removed 4.1. (ProxyObject itself deprecated in 7.2.)",
-    "rule": null
+    "rule": "Rails/RenamedConstants"
   },
   {
     "version": "4.0",
@@ -912,28 +912,28 @@
     "component": "activesupport",
     "kind": "deprecation",
     "summary": "Module#local_constant_names deprecated for local_constants",
-    "verdict": "candidate",
+    "verdict": "covered",
     "pattern": "Mod.local_constant_names",
     "replacement": "Mod.local_constants.map(&:to_s)",
     "autofix": "safe",
     "audience": "app",
     "confidence": "high",
     "note": "local_constants returns symbols; map(&:to_s) keeps old string result. Removed 4.1.",
-    "rule": null
+    "rule": "ActiveSupport/RenamedMethods"
   },
   {
     "version": "4.0",
     "component": "activesupport",
     "kind": "deprecation",
     "summary": "BufferedLogger deprecated; use ActiveSupport::Logger",
-    "verdict": "candidate",
+    "verdict": "covered",
     "pattern": "ActiveSupport::BufferedLogger (constant, e.g. ActiveSupport::BufferedLogger.new(...))",
     "replacement": "ActiveSupport::Logger",
     "autofix": "safe",
     "audience": "app",
     "confidence": "high",
     "note": "Common in old config/environments/*.rb. Removed 4.1.",
-    "rule": null
+    "rule": "Rails/RenamedConstants"
   },
   {
     "version": "4.0",
@@ -979,14 +979,14 @@
     "component": "railties",
     "kind": "deprecation",
     "summary": "config.threadsafe! deprecated in favor of config.eager_load",
-    "verdict": "candidate",
+    "verdict": "covered",
     "pattern": "config.threadsafe!",
     "replacement": "config.eager_load = true (plus config.cache_classes = true / config.allow_concurrency as needed)",
     "autofix": "unsafe",
     "audience": "app",
     "confidence": "high",
     "note": "Unique call; threadsafe! also set other flags, so review. Removed 4.1.",
-    "rule": null
+    "rule": "Rails/RemovedConfiguration"
   },
   {
     "version": "4.0",
@@ -1509,14 +1509,14 @@
     "component": "activerecord",
     "kind": "removal",
     "summary": "Model.scoped removed",
-    "verdict": "candidate",
+    "verdict": "covered",
     "pattern": "Model.scoped / association.scoped (no args)",
     "replacement": "Model.all (association.scope for collection proxies)",
     "autofix": "safe",
     "audience": "app",
     "confidence": "high",
     "note": "scoped with options hash is rarer; flag only. Low FP: `scoped` is not a common app method name. Deprecated 4.0, removed 4.1.",
-    "rule": null
+    "rule": "ActiveRecord/RenamedMethods"
   },
   {
     "version": "4.1",
@@ -1721,14 +1721,14 @@
     "component": "activesupport",
     "kind": "removal",
     "summary": "Module#local_constant_names removed",
-    "verdict": "candidate",
+    "verdict": "covered",
     "pattern": "Mod.local_constant_names",
     "replacement": "Mod.local_constants.map(&:to_s)",
     "autofix": "safe",
     "audience": "app",
     "confidence": "high",
     "note": "local_constants returns symbols; map(&:to_s) keeps old string result. Removed 4.1.",
-    "rule": null
+    "rule": "ActiveSupport/RenamedMethods"
   },
   {
     "version": "4.1",
@@ -1832,28 +1832,28 @@
     "component": "activesupport",
     "kind": "removal",
     "summary": "ActiveSupport::BasicObject removed; use ActiveSupport::ProxyObject",
-    "verdict": "candidate",
+    "verdict": "covered",
     "pattern": "ActiveSupport::BasicObject (constant, e.g. class X < ActiveSupport::BasicObject)",
     "replacement": "ActiveSupport::ProxyObject",
     "autofix": "safe",
     "audience": "app",
     "confidence": "high",
     "note": "Constant rename. Removed 4.1. (ProxyObject itself deprecated in 7.2.)",
-    "rule": null
+    "rule": "Rails/RenamedConstants"
   },
   {
     "version": "4.1",
     "component": "activesupport",
     "kind": "removal",
     "summary": "BufferedLogger removed; use ActiveSupport::Logger",
-    "verdict": "candidate",
+    "verdict": "covered",
     "pattern": "ActiveSupport::BufferedLogger (constant, e.g. ActiveSupport::BufferedLogger.new(...))",
     "replacement": "ActiveSupport::Logger",
     "autofix": "safe",
     "audience": "app",
     "confidence": "high",
     "note": "Common in old config/environments/*.rb. Removed 4.1.",
-    "rule": null
+    "rule": "Rails/RenamedConstants"
   },
   {
     "version": "4.1",
@@ -1928,14 +1928,14 @@
     "component": "railties",
     "kind": "removal",
     "summary": "config.threadsafe! removed",
-    "verdict": "candidate",
+    "verdict": "covered",
     "pattern": "config.threadsafe!",
     "replacement": "config.eager_load = true (and related settings)",
     "autofix": "unsafe",
     "audience": "app",
     "confidence": "high",
     "note": "See 4.0 deprecation entry.",
-    "rule": null
+    "rule": "Rails/RemovedConfiguration"
   },
   {
     "version": "4.1",

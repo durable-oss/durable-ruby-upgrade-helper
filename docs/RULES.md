@@ -9,13 +9,13 @@ removed it or changed its meaning. Quoted CHANGELOG headlines are the sources.
 | 2.3 | 1 | 0 | 1 |
 | 3.1 | 0 | 1 | 1 |
 | 3.2 | 1 | 0 | 1 |
-| 4.0 | 9 | 0 | 8 |
+| 4.0 | 11 | 0 | 10 |
 | 4.2 | 3 | 0 | 1 |
 | 5.0 | 14 | 5 | 17 |
 | 5.1 | 1 | 0 | 1 |
-| 5.2 | 1 | 0 | 1 |
+| 5.2 | 2 | 0 | 2 |
 | 6.0 | 4 | 0 | 4 |
-| 6.1 | 3 | 0 | 3 |
+| 6.1 | 4 | 0 | 4 |
 | 7.0 | 5 | 1 | 6 |
 | 7.1 | 5 | 1 | 4 |
 | 7.2 | 3 | 0 | 2 |
@@ -151,6 +151,53 @@ Scope bodies must be callable; wrap them in a lambda.
 - CHANGELOG:
   - 4.0 activerecord: Deprecate eager-evaluated scopes
   - 4.1 activerecord: Remove deprecated scope use without passing a callable object
+
+### ActiveRecord/RenamedMethods
+
+Use the current names of renamed Active Record methods.
+
+- Kind: deprecation
+- Deprecated in: 4.0
+- Removed in: varies by setting (see the rule's table)
+- Fix: safe
+- CHANGELOG:
+  - 4.0 activerecord: Model.scoped is deprecated in favour of Model.all
+  - 4.0 activerecord: Rename Relation#uniq to Relation#distinct
+  - 4.1 activerecord: Removed deprecated method scoped
+  - 5.0 activerecord: Deprecate Relation#uniq use Relation#distinct instead
+  - 5.1 activerecord: Remove deprecated #uniq, #uniq!, and #uniq_value
+  - 6.1 activerecord: The connection_config method has been deprecated, please use connection_db_config instead
+  - 7.0 activerecord: Remove deprecated ActiveRecord::Base.connection_config
+  - 7.1 activerecord: Calling Base.clear_all_connections!, ... is deprecated. Please call these methods on the connection handler directly
+  - 7.1 activerecord: Deprecate check_pending! in favor of check_all_pending!
+  - 7.2 activerecord: Remove deprecated ActiveRecord::Base.clear_active_connections!
+  - 7.2 activerecord: Remove deprecated ActiveRecord::Migration.check_pending! method
+
+### ActiveSupport/RenamedMethods
+
+Replace renamed or removed Active Support core extensions.
+
+- Kind: deprecation
+- Deprecated in: 4.0
+- Removed in: varies by setting (see the rule's table)
+- Fix: safe
+- CHANGELOG:
+  - 4.0 activesupport: Deprecates the compatibility method Module#local_constant_names, use Module#local_constants instead
+  - 4.1 activesupport: Remove deprecated Module#local_constant_names in favor of Module#local_constants
+  - 5.0 activesupport: Deprecate Module.local_constants. Please use Module.constants(false) instead
+  - 5.0 activesupport: Deprecated Module#qualified_const_ in favour of the builtin Module#const_ methods
+  - 5.1 activesupport: Remove deprecated method Module.local_constants
+  - 5.1 activesupport: Remove deprecated methods Module.qualified_const_defined?, ...
+  - 6.0 activesupport: Rename Module#parent, Module#parents, and Module#parent_name to module_parent, ...
+  - 6.0 activesupport: Deprecate ActiveSupport::Multibyte::Unicode#downcase/upcase/swapcase in favor of String#downcase/upcase/swapcase
+  - 6.0 activesupport: Deprecate ActiveSupport::Multibyte::Unicode#normalize in favor of String#unicode_normalize
+  - 6.0 activesupport: Deprecate ActiveSupport::Multibyte::Unicode#pack_graphemes(array) and #unpack_graphemes(string)
+  - 6.1 activesupport: Remove deprecated Module#parent_name, Module#parent and Module#parents
+  - 6.1 activesupport: Remove deprecated ActiveSupport::Multibyte::Unicode.pack_graphemes, ... downcase, upcase and swapcase
+  - 7.0 activesupport: ActiveSupport::DescendantsTracker now mostly delegate to Class#descendants on Ruby 3.1 (direct_descendants deprecated)
+  - 8.0 activesupport: Deprecate Benchmark.ms core extension
+  - 8.1 activesupport: Remove deprecated Benchmark.ms method
+  - 8.1 activesupport: Deprecate String#mb_chars and ActiveSupport::Multibyte::Chars
 
 ### Rails/RemovedConfiguration
 
@@ -481,6 +528,18 @@ Use saved_change_to_* and friends inside after callbacks.
 
 ## Rails 5.2
 
+### ActionController/TestResponsePredicates
+
+Use successful?/not_found?/server_error? on test responses.
+
+- Kind: deprecation
+- Deprecated in: 5.2
+- Removed in: varies by setting (see the rule's table)
+- Fix: safe
+- CHANGELOG:
+  - 5.2 actionpack: success?, missing? and error? are deprecated in favor of successful?, not_found? and server_error?
+  - 6.0 actionpack: Remove deprecated methods in ActionDispatch::TestResponse
+
 ### Rails/DalliStore
 
 Use :mem_cache_store instead of :dalli_store.
@@ -555,6 +614,19 @@ Use the ActiveModel::Errors API instead of hash methods.
 - CHANGELOG:
   - 6.1 activemodel: Encapsulate each validation error as an Error object
   - 7.0 activemodel: Remove deprecated support to delete errors from ActiveModel::Errors#messages
+
+### ActiveStorage/RenamedMethods
+
+Use url and create_and_upload! instead of service_url and create_after_upload!.
+
+- Kind: deprecation
+- Deprecated in: 6.1
+- Removed in: varies by setting (see the rule's table)
+- Fix: safe
+- CHANGELOG:
+  - 6.1 activestorage: Deprecate service_url methods in favour of url
+  - 6.1 activestorage: Replace Blob.create_after_upload! with Blob.create_and_upload! and deprecate the former
+  - 7.0 activestorage: Remove deprecated methods: build_after_upload, create_after_upload! in favor of create_and_upload!, and service_url in favor of url
 
 ### Rails/RaiseOnMissingTranslations
 

@@ -38,7 +38,7 @@ module DurableRailsUpgradeHelper
     # @param source_line [String]
     # @param correction [Correction, nil]
     def initialize(rule:, path:, line:, column:, length:, message:, snippet:, source_line:, correction: nil,
-                   deprecated_in: nil, removed_in: nil)
+                   deprecated_in: nil, removed_in: nil, safe: nil)
       @rule = rule
       @path = path
       @line = line
@@ -50,6 +50,7 @@ module DurableRailsUpgradeHelper
       @correction = correction
       @deprecated_in = deprecated_in || rule.deprecated_in
       @removed_in = removed_in
+      @safe = safe
       @corrected = false
     end
 
@@ -81,7 +82,7 @@ module DurableRailsUpgradeHelper
 
     # @return [Boolean] whether the fix preserves behavior in the usual case
     def safe?
-      rule.safe?
+      @safe.nil? ? rule.safe? : @safe
     end
 
     # @param unsafe [Boolean] whether unsafe fixes are allowed

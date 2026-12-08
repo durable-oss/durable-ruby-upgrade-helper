@@ -108,7 +108,9 @@ module DurableRailsUpgradeHelper
       # (one rule covering several settings or constants).
       # @return [Boolean]
       def versions_per_offense(value = nil)
-        value.nil? ? !!@versions_per_offense : @versions_per_offense = value
+        return @versions_per_offense = value unless value.nil?
+
+        @versions_per_offense.nil? ? !!inherited_setting(:versions_per_offense) : @versions_per_offense
       end
 
       # Adds or returns the Rails CHANGELOG entries this rule is based on, as
@@ -134,14 +136,14 @@ module DurableRailsUpgradeHelper
       # @param value [Symbol, nil]
       # @return [Symbol]
       def autocorrect(value = nil)
-        value ? @autocorrect = value : (@autocorrect || :none)
+        value ? @autocorrect = value : (@autocorrect || inherited_setting(:autocorrect) || :none)
       end
 
       # Gets or sets the glob patterns, relative to the project root, of files the rule inspects.
       # @param patterns [Array<String>]
       # @return [Array<String>]
       def files(*patterns)
-        patterns.empty? ? (@files || DEFAULT_FILES) : @files = patterns.flatten
+        patterns.empty? ? (@files || inherited_setting(:files) || DEFAULT_FILES) : @files = patterns.flatten
       end
 
       # Gets or sets the rule's category: +:deprecation+ (the default) for code
@@ -151,7 +153,7 @@ module DurableRailsUpgradeHelper
       # @param value [Symbol, nil]
       # @return [Symbol]
       def category(value = nil)
-        value ? @category = value : (@category || :deprecation)
+        value ? @category = value : (@category || inherited_setting(:category) || :deprecation)
       end
 
       # @return [Boolean] whether the rule is opt-in
@@ -187,6 +189,11 @@ module DurableRailsUpgradeHelper
 
       private
 
+      # A setting made on a shared base class applies to its subclasses.
+      def inherited_setting(name)
+        superclass.public_send(name) if superclass < Rule
+      end
+
       def add_changelog(version, headline)
         changelog("#{version} #{headline}") if headline
         version
@@ -220,9 +227,10 @@ module DurableRailsUpgradeHelper
     # @param message [String]
     # @param deprecated_in [String, nil] overrides the rule's version for this offense
     # @param removed_in [String, nil] overrides the rule's removal version for this offense
+    # @param safe [Boolean, nil] overrides whether this offense's fix is safe
     # @yieldparam correction [Correction]
     # @return [Offense, nil] nil when silenced by a disable comment
-    def add_offense(target, message: self.class.summary, deprecated_in: nil, removed_in: nil)
+    def add_offense(target, message: self.class.summary, deprecated_in: nil, removed_in: nil, safe: nil)
       location = target.is_a?(Prism::Location) ? target : target.location
       return if file.disabled?(self.class.rule_id, location.start_line)
 
@@ -241,7 +249,8 @@ module DurableRailsUpgradeHelper
         snippet: location.slice, source_line: file.line(location.start_line),
         correction: correction,
         deprecated_in: deprecated_in || self.class.deprecated_in,
-        removed_in: deprecated_in ? removed_in : (removed_in || self.class.removed_in)
+        removed_in: deprecated_in ? removed_in : (removed_in || self.class.removed_in),
+        safe: safe
       )
       @offenses << offense
       offense

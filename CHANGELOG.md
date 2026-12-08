@@ -1,6 +1,18 @@
 # Changelog
 
 ## [Unreleased]
+- `Support::MethodRenames`: a table-driven base for renamed and removed
+  methods; each entry has its own versions, a receiver constraint, and a
+  safe/unsafe/report-only fix. Offenses can now override their rule's fix
+  safety, and class settings (autocorrect, files, ...) are inherited.
+- New rules built on it: ActiveRecord/RenamedMethods (`scoped`, `uniq`,
+  `connection_config`, `clear_*_connections!`, `check_pending!`),
+  ActiveSupport/RenamedMethods (`Module#parent`, `local_constants`,
+  `qualified_const_*`, `Multibyte::Unicode.*`, `direct_descendants`,
+  `Benchmark.ms`, `mb_chars`), ActionController/TestResponsePredicates
+  (`success?`, `be_success`, ...), ActiveStorage/RenamedMethods
+  (`service_url`, `create_after_upload!`).
+- docs/CHANGELOG_COVERAGE.md: 204 of 977 entries now covered (was 80).
 - Rails/RemovedConfiguration covers 26 more settings from the 5.x-8.1
   changelogs. A setting that is only deprecated is deleted only when it holds
   the value Rails now always uses; other values are reported. Class-level

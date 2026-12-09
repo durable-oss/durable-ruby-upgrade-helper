@@ -164,6 +164,9 @@ class SynvertParityTest < Minitest::Test
   def test_renamed_configuration_additions
     assert_fix "RenamedConfiguration", "config.serve_static_assets = true\n",
                "config.public_file_server.enabled = true\n", path: CONFIG
+    offense = offenses_for("RenamedConfiguration", "config.serve_static_assets = true\n", path: CONFIG).first
+    assert_equal "5.0", offense.removed_in
+    assert_includes offense.message, "ignored from 5.0"
     assert_fix "RenamedConfiguration", "ActionController::Base.page_cache_extension = \".html\"\n",
                "ActionController::Base.default_static_extension = \".html\"\n", path: CONFIG
   end

@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- RenamedConfiguration says `config.serve_static_assets` is silently ignored
+  from Rails 5.0, matching its metadata (the message said removed in 5.1).
 - RenamedConstants: `ActiveSupport::SecureRandom` becomes `SecureRandom` and
   the 2.x top-level `Fixtures` becomes `ActiveRecord::Fixtures` (both removed
   in Rails 3.2). `ActiveSupport::BufferedLogger` is reported as broken on

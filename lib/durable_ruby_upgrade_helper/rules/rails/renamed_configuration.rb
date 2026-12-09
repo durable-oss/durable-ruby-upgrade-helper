@@ -42,7 +42,7 @@ module DurableRubyUpgradeHelper
 
         def simple_rename(node)
           if config_call?(node, "serve_static_assets=")
-            Rename.new("`config.serve_static_assets` was renamed in Rails 4.2 and removed in 5.1; " \
+            Rename.new("`config.serve_static_assets` was renamed in Rails 4.2 and is silently ignored from 5.0; " \
                        "use `config.public_file_server.enabled`.", "4.2", "5.0", "public_file_server.enabled")
           elsif node.name == :page_cache_extension= && constant_name(node.receiver) == "ActionController::Base"
             Rename.new("`page_cache_extension` was renamed `default_static_extension` in Rails 4.0.", "4.0", "4.1",

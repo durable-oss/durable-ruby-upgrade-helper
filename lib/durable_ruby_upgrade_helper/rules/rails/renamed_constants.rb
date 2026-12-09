@@ -8,6 +8,9 @@ module DurableRubyUpgradeHelper
         versions_per_offense true
         deprecated "2.3"
         changelog(
+          "3.1 activesupport: ActiveSupport::SecureRandom is deprecated in favor of Ruby's SecureRandom",
+          "3.1 activerecord: Fixtures is deprecated in favor of ActiveRecord::Fixtures",
+          "4.0 activesupport: active_support.rb no longer autoloads BufferedLogger, so a bare reference raises NameError",
           "4.0 actionpack: Deprecated ActionController::IntegrationTest / Request / Response / Routing / ... in favour of ActionDispatch",
           "4.1 actionpack: Remove deprecated constants from Action Controller",
           "5.0 activesupport: Deprecate MissingSourceFile in favor of LoadError",
@@ -44,7 +47,9 @@ module DurableRubyUpgradeHelper
           "RAILS_ENV" => ["Rails.env", "2.3", "3.0"],
           "RAILS_ROOT" => ["Rails.root", "2.3", "3.0"],
           "RAILS_DEFAULT_LOGGER" => ["Rails.logger", "2.3", "3.0"],
+          "Fixtures" => ["ActiveRecord::Fixtures", "3.1", "3.2"],
           "ActiveRecord::Fixtures" => ["ActiveRecord::FixtureSet", "4.0", nil],
+          "ActiveSupport::SecureRandom" => ["SecureRandom", "3.1", "3.2"],
           "ActionController::Integration" => ["ActionDispatch::Integration", "4.0", "4.1"],
           "ActionController::IntegrationTest" => ["ActionDispatch::IntegrationTest", "4.0", "4.1"],
           "ActionController::PerformanceTest" => ["ActionDispatch::PerformanceTest", "4.0", "4.1"],
@@ -55,7 +60,7 @@ module DurableRubyUpgradeHelper
           "ActionController::Routing" => ["ActionDispatch::Routing", "4.0", "4.1"],
           "MissingSourceFile" => ["LoadError", "5.0", "5.1"],
           "HashWithIndifferentAccess" => ["ActiveSupport::HashWithIndifferentAccess", "5.1", nil],
-          "ActiveSupport::BufferedLogger" => ["ActiveSupport::Logger", "4.0", "4.1"],
+          "ActiveSupport::BufferedLogger" => ["ActiveSupport::Logger", "4.0", "4.0"],
           "ActiveSupport::BasicObject" => ["ActiveSupport::ProxyObject", "4.0", "4.1"],
           "ActiveSupport::FrozenObjectError" => ["RuntimeError", "4.0", "4.0"],
           "RAILS_CACHE" => ["Rails.cache", "5.0", "5.0"],

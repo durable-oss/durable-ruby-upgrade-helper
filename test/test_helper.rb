@@ -24,8 +24,8 @@ module Minitest
     end
 
     # Asserts that fixing +source+ with +rule_id+ yields +expected+.
-    def assert_fix(rule_id, source, expected, path: "app/models/example.rb", unsafe: false)
-      result = runner(rule_id, fix: unsafe ? :unsafe : :safe).process_source(source, path: path)
+    def assert_fix(rule_id, source, expected, path: "app/models/example.rb", unsafe: false, **options)
+      result = runner(rule_id, fix: unsafe ? :unsafe : :safe, **options).process_source(source, path: path)
       assert_nil result.error
       assert_equal expected, result.corrected_source
     end

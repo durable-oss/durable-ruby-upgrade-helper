@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- RenamedConstants: `ActiveSupport::SecureRandom` becomes `SecureRandom` and
+  the 2.x top-level `Fixtures` becomes `ActiveRecord::Fixtures` (both removed
+  in Rails 3.2). `ActiveSupport::BufferedLogger` is reported as broken on
+  4.0, which stopped autoloading it, rather than 4.1.
 - ConfirmToData records that Rails 4.1 removed `confirm:` and
   `disable_with:` (they render as plain attributes that do nothing).
 - BaseConfigMoved records that Rails 7.1 removed the deprecated

@@ -239,6 +239,9 @@ Replace constants that Rails renamed or removed.
 - Removed in: varies by setting (see the rule's table)
 - Fix: safe
 - CHANGELOG:
+  - 3.1 activesupport: ActiveSupport::SecureRandom is deprecated in favor of Ruby's SecureRandom
+  - 3.1 activerecord: Fixtures is deprecated in favor of ActiveRecord::Fixtures
+  - 4.0 activesupport: active_support.rb no longer autoloads BufferedLogger, so a bare reference raises NameError
   - 4.0 actionpack: Deprecated ActionController::IntegrationTest / Request / Response / Routing / ... in favour of ActionDispatch
   - 4.0 activesupport: BufferedLogger is deprecated. Use ActiveSupport::Logger
   - 4.0 activesupport: Deprecate ActiveSupport::BasicObject in favor of ActiveSupport::ProxyObject

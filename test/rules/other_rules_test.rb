@@ -95,6 +95,13 @@ class OtherRulesTest < Minitest::Test
     assert_fix "RenamedConstants", "respond_to Mime::HTML, Mime::JSON\nx = RAILS_CACHE\n",
                "respond_to Mime[:html], Mime[:json]\nx = Rails.cache\n"
     assert_fix "RenamedConstants", "class P < ActiveSupport::BasicObject; end\n", "class P < BasicObject; end\n"
+    assert_fix "RenamedConstants", "ActiveSupport::SecureRandom.hex(3)\n", "SecureRandom.hex(3)\n"
+    assert_fix "RenamedConstants", "Fixtures.identify(:editor)\n", "ActiveRecord::Fixtures.identify(:editor)\n",
+               target: "rails=3.2"
+    assert_fix "RenamedConstants", "Fixtures.identify(:editor)\n", "ActiveRecord::FixtureSet.identify(:editor)\n"
+    assert_no_offense "RenamedConstants", "class Fixtures; end\n"
+    log = offenses_for("RenamedConstants", "ActiveSupport::BufferedLogger.new(x)\n").first
+    assert_equal ["4.0", "4.0"], [log.deprecated_in, log.removed_in]
     assert_fix "RenamedConstants", "rescue_from ActionDispatch::ParamsParser::ParseError\n",
                "rescue_from ActionDispatch::Http::Parameters::ParseError\n"
     assert_no_offense "RenamedConstants", "Mime::Type.lookup(x)\nMime::ALL\n"

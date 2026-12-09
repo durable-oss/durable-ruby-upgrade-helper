@@ -36,6 +36,7 @@ module DurableRubyUpgradeHelper
   autoload :Formatters,         "#{__dir__}/durable_ruby_upgrade_helper/formatters"
   autoload :Lockfiles,          "#{__dir__}/durable_ruby_upgrade_helper/lockfiles"
   autoload :Selection,          "#{__dir__}/durable_ruby_upgrade_helper/selection"
+  autoload :Suggestion,         "#{__dir__}/durable_ruby_upgrade_helper/suggestion"
   autoload :Writer,             "#{__dir__}/durable_ruby_upgrade_helper/writer"
   autoload :WriteError,         "#{__dir__}/durable_ruby_upgrade_helper/error"
   autoload :RuleError,          "#{__dir__}/durable_ruby_upgrade_helper/error"

@@ -76,7 +76,7 @@ module DurableRubyUpgradeHelper
       output(report)
       exit_status(report)
     rescue OptionParser::ParseError, Error => e
-      @err.puts "ruby-upgrade-helper: #{e.message}"
+      @err.puts "ruby-upgrade-helper: #{input_error_message(e)}"
       EXIT_ERROR
     rescue StandardError => e
       raise if @options[:debug]
@@ -146,6 +146,20 @@ module DurableRubyUpgradeHelper
     def bug_report_hint
       "This is a bug; please report it at #{BUG_REPORT_URL} with the message above " \
         "and the output of the same command run with --debug."
+    end
+
+    # OptionParser suggests a correction for some typos but not others
+    # (--fxi), in its own format; give every mistyped option the same hint.
+    def input_error_message(error)
+      return error.message unless error.is_a?(OptionParser::InvalidOption)
+
+      typed = error.args.first.to_s.split("=").first
+      "#{error.reason}: #{error.args.join(" ")}#{Suggestion.hint(typed, option_names)}"
+    end
+
+    def option_names
+      switches = parser.top.list.select { |item| item.respond_to?(:long) }
+      switches.flat_map { |switch| switch.long + switch.short }
     end
 
     # --removals and --deprecations pick phases; neither or both means all.

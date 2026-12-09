@@ -15,6 +15,9 @@
   rule names, and paths. An unexpected error prints a one-line message and
   where to report it instead of a backtrace; `--debug` shows the backtrace
   (and, for a failed rule, the rule's).
+- A mistyped option or rule name suggests the closest match:
+  `invalid option: --fxi (did you mean --fix?)`,
+  `unknown rule: FilterToActon (did you mean FilterToAction?)`.
 - Fixes are written after every file has been inspected and fixed in
   memory, so an error part way through no longer leaves some files
   rewritten. `Runner#run` no longer writes; call `Writer.write(report)`.

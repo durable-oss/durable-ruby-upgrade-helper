@@ -254,6 +254,16 @@ class CLITest < Minitest::Test
     end
   end
 
+  def test_mistyped_option_and_rule_get_suggestions
+    status, _, err = cli("--fxi")
+    assert_equal 2, status
+    assert_equal "ruby-upgrade-helper: invalid option: --fxi (did you mean --fix?)\n", err
+    _, _, err = cli("--only", "FilterToActon")
+    assert_includes err, "unknown rule: FilterToActon (did you mean FilterToAction?)"
+    _, _, err = cli("--only", "Qwertyuiop")
+    assert_equal "ruby-upgrade-helper: unknown rule: Qwertyuiop\n", err
+  end
+
   def test_missing_path_stops_before_fixing_anything
     out = StringIO.new
     err = StringIO.new

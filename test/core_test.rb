@@ -87,6 +87,18 @@ class CoreTest < Minitest::Test
     end
   end
 
+  def test_suggestion_hint
+    assert_equal " (did you mean FilterToAction?)", Suggestion.hint("FilterToActon", %w[FilterToAction RenderText])
+    assert_equal "", Suggestion.hint("Qwertyuiop", %w[FilterToAction RenderText])
+    assert_match(/\A \(did you mean abc[de] or abc[de]\?\)\z/, Suggestion.hint("abcx", %w[abcd abce zzzz]))
+  end
+
+  def test_unknown_rule_suggests_by_full_id_or_name
+    error = assert_raises(UnknownRuleError) { Registry.find("ActionController/FilterToActon") }
+    assert_equal "unknown rule: ActionController/FilterToActon (did you mean ActionController/FilterToAction?)",
+                 error.message
+  end
+
   def test_register_rejects_conflicting_ids
     impostor = Class.new(Rule) { rule_id("ActionController/FilterToAction") }
     assert_raises(ConfigurationError) { Registry.default.dup.register(impostor) }

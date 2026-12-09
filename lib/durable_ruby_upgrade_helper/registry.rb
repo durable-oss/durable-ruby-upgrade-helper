@@ -127,14 +127,20 @@ module DurableRubyUpgradeHelper
 
     # @param id [String] full id ("ActiveRecord/UpdateAttributes") or the part after the slash
     # @return [Class<Rule>]
-    # @raise [UnknownRuleError] if no rule matches
+    # @raise [UnknownRuleError] if no rule matches; the message suggests
+    #   close matches
     def find(id)
       @rules[id] ||
         @rules.values.find { |r| r.rule_id.split("/").last == id } ||
-        raise(UnknownRuleError, "unknown rule: #{id}")
+        raise(UnknownRuleError, "unknown rule: #{id}#{Suggestion.hint(id, ids_like(id))}")
     end
 
     private
+
+    # Full ids when +id+ has a department, else the names after the slash.
+    def ids_like(id)
+      id.include?("/") ? @rules.keys : @rules.keys.map { |key| key.split("/").last }
+    end
 
     def defined_in?(rule, sources)
       return false if rule.abstract? || rule.name.nil? || rule.rule_id.nil?

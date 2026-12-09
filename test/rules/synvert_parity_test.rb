@@ -141,7 +141,7 @@ class SynvertParityTest < Minitest::Test
   end
 
   def test_after_commit_on_respects_per_offense_target
-    result = runner("AfterCommitOn", target: "5.2").process_source("after_commit :a, on: [:create, :update]\n")
+    result = runner("AfterCommitOn", target: "rails=5.2").process_source("after_commit :a, on: [:create, :update]\n")
     assert_empty result.offenses
   end
 
@@ -169,7 +169,7 @@ class SynvertParityTest < Minitest::Test
 
   def test_removed_configuration_versions
     source = "config.whiny_nils = true\nconfig.active_record.legacy_connection_handling = false\n"
-    offenses = runner("RemovedConfiguration", target: "5.0").process_source(source, path: CONFIG).offenses
+    offenses = runner("RemovedConfiguration", target: "rails=5.0").process_source(source, path: CONFIG).offenses
     assert_equal [1], offenses.map(&:line)
     assert_no_fix "RemovedConfiguration", "config.assets.compress = true\n", path: CONFIG
   end

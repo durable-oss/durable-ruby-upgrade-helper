@@ -30,9 +30,6 @@
 
 ## Release
 
-- [ ] Version bumped in `lib/<gem_name>/version.rb` (semver)
-- [ ] `CHANGELOG.md` updated
-- [ ] `gem build *.gemspec` succeeds
-- [ ] Contents inspected: `gem contents *.gem`
-- [ ] `gem push *.gem` ran
-- [ ] Git tag created: `git tag -s v<version>`
+- [ ] `CHANGELOG.md` has entries under `## [Unreleased]`
+- [ ] `bin/release <version>` ran (checks, version bump, changelog, signed tag,
+      gem build, push; see the script's header)

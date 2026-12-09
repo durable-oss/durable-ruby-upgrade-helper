@@ -1,0 +1,183 @@
+# frozen_string_literal: true
+
+require "optparse"
+
+module DurableRubyUpgradeHelper
+  # Command-line entry point.
+  #
+  # Mode comes from flags: --scan reports offenses, --fix corrects them, and
+  # both together do both. With neither, it scans.
+  class CLI
+    EXIT_CLEAN = 0
+    EXIT_OFFENSES = 1
+    EXIT_ERROR = 2
+
+    # @param argv [Array<String>]
+    # @param out [IO]
+    # @param err [IO]
+    # @return [Integer] exit status
+    def self.start(argv = ARGV, out: $stdout, err: $stderr)
+      new(out: out, err: err).run(argv)
+    end
+
+    # @param out [IO]
+    # @param err [IO]
+    def initialize(out: $stdout, err: $stderr)
+      @out = out
+      @err = err
+      @options = { scan: false, fix: false, unsafe: false, diff: false, format: "text",
+                   only: [], except: [], target: [], from: [], color: default_color?(out) }
+    end
+
+    # @param argv [Array<String>]
+    # @return [Integer] exit status: 0 clean, 1 offenses remain, 2 error
+    def run(argv)
+      paths = parser.parse(argv)
+      return EXIT_CLEAN if @done
+
+      paths = ["."] if paths.empty?
+      root = @options[:root] || (paths.size == 1 && File.directory?(paths.first) ? paths.first : Dir.pwd)
+      config = Config.load(root: File.expand_path(root), path: @options[:config], trust: @options[:trust_config])
+      Registry.load(*@options[:requires]) if @options[:requires]
+      return list_rules(config, root) if @options[:list]
+
+      runner = Runner.new(
+        paths: paths, root: root, config: config,
+        fix: @options[:fix], unsafe: @options[:unsafe], write: !@options[:diff],
+        target: @options[:target], only: @options[:only], except: @options[:except],
+        modernize: @options[:modernize], from: @options[:from], phases: phases
+      )
+      report = runner.run
+      output(report)
+      report.clean? ? EXIT_CLEAN : EXIT_OFFENSES
+    rescue OptionParser::ParseError, Error => e
+      @err.puts "ruby-upgrade-helper: #{e.message}"
+      EXIT_ERROR
+    end
+
+    private
+
+    # Color when stdout is a terminal, unless NO_COLOR is set (https://no-color.org).
+    def default_color?(out)
+      return false if ENV.fetch("NO_COLOR", "") != ""
+
+      out.respond_to?(:tty?) && out.tty?
+    end
+
+    def output(report)
+      if @options[:diff]
+        report.changed_files.each do |file|
+          @out.print Diff.unified(file.original_source, file.corrected_source, path: file.path)
+        end
+      end
+
+      formatter = Formatters.fetch(@options[:format])
+      target_io = @options[:diff] && @options[:format] == "text" ? @err : @out
+      list = @options[:scan] || !@options[:fix]
+      formatter.new(target_io, color: @options[:color] && !@options[:diff], list_offenses: list).render(report)
+    end
+
+    # --removals and --deprecations pick phases; neither or both means all.
+    def phases
+      selected = []
+      selected << :removed if @options[:removals]
+      selected.push(:deprecated, :upcoming) if @options[:deprecations]
+      selected.empty? || selected.size == Lifecycle::PHASES.size ? Lifecycle::PHASES : selected
+    end
+
+    def list_rules(config, root)
+      rules = Runner.new(paths: [], root: root, config: config, target: @options[:target], modernize: @options[:modernize],
+                         only: @options[:only], except: @options[:except]).rules
+      width = rules.map { |r| r.rule_id.size }.max.to_i
+      RulesDoc.groups(rules).each do |(subject, version), group|
+        @out.puts "#{Versions.label(subject)} #{version}"
+        group.each do |rule|
+          fix = { safe: "fix", unsafe: "unsafe fix", none: "report" }.fetch(rule.autocorrect)
+          @out.puts format("  %-#{width}s  %-12s  %-10s  %s", rule.rule_id, status(rule), fix, rule.summary)
+        end
+      end
+      EXIT_CLEAN
+    end
+
+    def status(rule)
+      return "modernize" if rule.modernization?
+      return "per setting" if rule.versions_per_offense
+
+      rule.removed_in ? "removed #{rule.removed_in}" : "deprecated"
+    end
+
+    def parser
+      OptionParser.new do |o|
+        o.banner = "Usage: ruby-upgrade-helper [options] [PATH...]"
+        o.separator ""
+        o.separator "Finds code that newer versions of Ruby, Rails, or other gems deprecate or remove,"
+        o.separator "and fixes what it can. With neither --scan nor --fix, it scans. Give both to report"
+        o.separator "every offense and fix them. Each rule knows which release of its subject (Ruby, Rails,"
+        o.separator "or a gem) deprecated and removed its pattern, so every offense is a removal, a"
+        o.separator "deprecation, or upcoming; --removals / --deprecations narrow the run to one kind."
+        o.separator ""
+        o.separator "VERSIONS is a comma-separated list of NAME=VERSION pairs, where NAME is ruby, rails,"
+        o.separator "or a gem name: --target ruby=3.4,rails=7.1. Rules for a gem the project's Gemfile.lock"
+        o.separator "lacks are skipped."
+        o.separator ""
+        o.separator "Mode:"
+        o.on("-s", "--scan", "Report offenses") { @options[:scan] = true }
+        o.on("-f", "--fix", "Apply safe fixes and write files") { @options[:fix] = true }
+        o.on("-F", "--fix-unsafe", "Also apply fixes that may change behavior (implies --fix)") do
+          @options[:fix] = true
+          @options[:unsafe] = true
+        end
+        o.on("-d", "--diff", "Print fixes as a diff instead of writing files (implies --fix)") do
+          @options[:fix] = true
+          @options[:diff] = true
+        end
+        o.separator ""
+        o.separator "Phases (judged against --target, else the versions in Gemfile.lock and .ruby-version):"
+        o.on("-R", "--removals", "Only code that is broken at that version (removed APIs)") { @options[:removals] = true }
+        o.on("-D", "--deprecations", "Only code that still runs but is deprecated (or will be)") do
+          @options[:deprecations] = true
+        end
+        o.separator ""
+        o.separator "Selection:"
+        o.on("--from VERSIONS", "Versions the project runs today; skip what they already removed") do |v|
+          @options[:from] << v
+        end
+        o.on("-t", "--target VERSIONS", "Versions to upgrade to; skip what is deprecated after them") do |v|
+          @options[:target] << v
+        end
+        o.on("-m", "--modernize", "Also run rules for code that works but has a newer idiom") do
+          @options[:modernize] = true
+        end
+        o.on("--only RULES", Array, "Run only these rules (comma-separated)") { |v| @options[:only].concat(v) }
+        o.on("--except RULES", Array, "Skip these rules (comma-separated)") { |v| @options[:except].concat(v) }
+        o.on("-r", "--require GLOB", "Load extra rule files (repeatable)") do |v|
+          (@options[:requires] ||= []) << v
+        end
+        o.on("-c", "--config FILE", "Config file (default: ROOT/#{Config::FILE_NAME})") { |v| @options[:config] = v }
+        o.on("--trust-config", "Let the config's require: list load Ruby files from the project") do
+          @options[:trust_config] = true
+        end
+        o.on("--root DIR", "Project root (default: the single directory given, else the current one)") do |v|
+          @options[:root] = v
+        end
+        o.separator ""
+        o.separator "Output:"
+        o.on("--format FORMAT", %w[text json], "text (default) or json") { |v| @options[:format] = v }
+        o.on("--[no-]color", "Colorize text output (default: when stdout is a terminal and NO_COLOR is unset)") do |v|
+          @options[:color] = v
+        end
+        o.on("-l", "--list-rules", "List rules and exit") { @options[:list] = true }
+        o.on("-v", "--version", "Print the version and exit") do
+          @out.puts VERSION
+          @done = true
+        end
+        o.on("-h", "--help", "Print this help and exit") do
+          @out.puts o
+          @done = true
+        end
+        o.separator ""
+        o.separator "Exit status: 0 no offenses remain, 1 offenses remain, 2 bad options, config, or path."
+      end
+    end
+  end
+end

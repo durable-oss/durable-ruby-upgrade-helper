@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+      - run: bundle exec rake rubocop doc:check
+
+  test:
+    name: test (Ruby ${{ matrix.ruby }}${{ matrix.prism && format(', prism {0}', matrix.prism) || '' }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Oldest supported Ruby through the newest release.
+        ruby: ["3.1", "3.2", "3.3", "3.4"]
+        include:
+          # Oldest and an older 1.x Prism the gemspec allows; the jobs above get the newest.
+          - ruby: "3.4"
+            prism: "1.0.0"
+          - ruby: "3.4"
+            prism: "1.4.0"
+    env:
+      PRISM_VERSION: ${{ matrix.prism }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+      - run: bundle exec rake coverage
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+      - name: Build the gem and run its executable from the package
+        run: |
+          gem build durable-ruby-upgrade-helper.gemspec
+          gem install --local durable-ruby-upgrade-helper-*.gem
+          ruby-upgrade-helper --version
+          ruby-upgrade-helper --list-rules > /dev/null

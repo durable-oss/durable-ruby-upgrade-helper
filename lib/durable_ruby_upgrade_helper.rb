@@ -1,0 +1,56 @@
+# frozen_string_literal: true
+
+require "prism"
+require_relative "durable_ruby_upgrade_helper/version"
+
+# Scans Rails applications for code patterns that are deprecated or removed in
+# newer Rails releases and, where a mechanical rewrite exists, fixes them.
+#
+# @example Scan and fix a project from Ruby
+#   report = DurableRubyUpgradeHelper::Runner.new(paths: ["."], fix: true).run
+#   report.offense_count # => 12
+module DurableRubyUpgradeHelper
+  autoload :Error,              "#{__dir__}/durable_ruby_upgrade_helper/error"
+  autoload :ConfigurationError, "#{__dir__}/durable_ruby_upgrade_helper/error"
+  autoload :UnknownRuleError,   "#{__dir__}/durable_ruby_upgrade_helper/error"
+  autoload :Edit,               "#{__dir__}/durable_ruby_upgrade_helper/correction"
+  autoload :Correction,         "#{__dir__}/durable_ruby_upgrade_helper/correction"
+  autoload :Corrector,          "#{__dir__}/durable_ruby_upgrade_helper/corrector"
+  autoload :Offense,            "#{__dir__}/durable_ruby_upgrade_helper/offense"
+  autoload :Erb,                "#{__dir__}/durable_ruby_upgrade_helper/erb"
+  autoload :SourceFile,         "#{__dir__}/durable_ruby_upgrade_helper/source_file"
+  autoload :Lifecycle,          "#{__dir__}/durable_ruby_upgrade_helper/lifecycle"
+  autoload :Versions,           "#{__dir__}/durable_ruby_upgrade_helper/versions"
+  autoload :Rule,               "#{__dir__}/durable_ruby_upgrade_helper/rule"
+  autoload :Registry,           "#{__dir__}/durable_ruby_upgrade_helper/registry"
+  autoload :Config,             "#{__dir__}/durable_ruby_upgrade_helper/config"
+  autoload :Inspector,          "#{__dir__}/durable_ruby_upgrade_helper/inspector"
+  autoload :Runner,             "#{__dir__}/durable_ruby_upgrade_helper/runner"
+  autoload :FileResult,         "#{__dir__}/durable_ruby_upgrade_helper/report"
+  autoload :Report,             "#{__dir__}/durable_ruby_upgrade_helper/report"
+  autoload :RulesDoc,           "#{__dir__}/durable_ruby_upgrade_helper/rules_doc"
+  autoload :Diff,               "#{__dir__}/durable_ruby_upgrade_helper/diff"
+  autoload :CLI,                "#{__dir__}/durable_ruby_upgrade_helper/cli"
+  autoload :Formatters,         "#{__dir__}/durable_ruby_upgrade_helper/formatters"
+
+  # Rule classes, one department module per Rails framework
+  # (Rules::ActiveRecord, Rules::ActionController, ...).
+  module Rules; end
+
+  # Registers a rule defined outside the Rules namespace (e.g. in a plugin gem).
+  #
+  # @param rule [Class<Rule>]
+  # @param id [String] defaults to the rule's id
+  # @return [Class<Rule>]
+  def self.register_rule(rule, id = rule.rule_id)
+    Registry.register(rule, id)
+  end
+
+  # Requires rule files (paths or globs) and registers the rules they define.
+  #
+  # @param patterns [Array<String>]
+  # @return [Array<String>] files loaded
+  def self.load_rules(*patterns)
+    Registry.load(*patterns)
+  end
+end

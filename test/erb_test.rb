@@ -5,7 +5,7 @@ class ErbTest < Minitest::Test
 
   def test_transform_keeps_offsets_and_parses
     template = "<h1>Ünï <%= @post.title %></h1>\n<%# note %>\n<% if a -%>\n  <%== raw %>\n<% end %>\n<%%= lit %>\n"
-    ruby = DurableRailsUpgradeHelper::Erb.to_ruby(template)
+    ruby = DurableRubyUpgradeHelper::Erb.to_ruby(template)
     assert_equal template.bytesize, ruby.bytesize
     assert_empty Prism.parse(ruby).errors
     refute_includes ruby, "note"
@@ -19,7 +19,7 @@ class ErbTest < Minitest::Test
   end
 
   def test_disable_comment_in_templates
-    source = "<%= x.to_s(:db) %> <%# rails-upgrade-helper:disable %>\n"
+    source = "<%= x.to_s(:db) %> <%# ruby-upgrade-helper:disable %>\n"
     assert_no_offense "ToFormattedString", source, path: VIEW
   end
 

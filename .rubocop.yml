@@ -1,7 +1,11 @@
+inherit_from: .rubocop_todo.yml
+
 AllCops:
   NewCops: enable
   TargetRubyVersion: 3.1
+  SuggestExtensions: false
   Exclude:
+    - "external/**/*"
     - "test/fixtures/**/*"
     - "vendor/**/*"
 
@@ -10,3 +14,16 @@ Style/StringLiterals:
 
 Style/StringLiteralsInInterpolation:
   EnforcedStyle: double_quotes
+
+# a and b are the conventional names for the two sequences in a diff.
+Naming/MethodParameterName:
+  AllowedNames: [a, b, at, id, io, to]
+
+# MethodRenames uses args: nil for "any count"; nil.zero? would raise.
+Style/NumericPredicate:
+  Enabled: false
+
+# Tests are long lists of examples; size metrics measure nothing useful there.
+Metrics:
+  Exclude:
+    - "test/**/*"

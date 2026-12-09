@@ -69,8 +69,8 @@ class MethodRenamesTest < Minitest::Test
 
   def test_entries_carry_their_own_versions
     offenses = offenses_for("ActiveRecord/RenamedMethods", "User.scoped\nUser.where(x: 1).uniq\n")
-    assert_equal [%w[4.0 4.1], %w[5.0 5.1]], offenses.map { [_1.deprecated_in, _1.removed_in] }
-    assert_equal "4.0", DurableRailsUpgradeHelper::Rules::ActiveRecord::RenamedMethods.deprecated_in
+    assert_equal([%w[4.0 4.1], %w[5.0 5.1]], offenses.map { [_1.deprecated_in, _1.removed_in] })
+    assert_equal "4.0", DurableRubyUpgradeHelper::Rules::ActiveRecord::RenamedMethods.deprecated_in
   end
 
   private

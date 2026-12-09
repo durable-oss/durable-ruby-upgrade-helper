@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
+require "English"
+
 class CoreTest < Minitest::Test
-  include DurableRailsUpgradeHelper
+  include DurableRubyUpgradeHelper
 
   def test_registry_lists_rules_with_metadata
     rules = Registry.all
@@ -74,7 +76,7 @@ class CoreTest < Minitest::Test
   end
 
   def test_disable_comment
-    file = SourceFile.new("a # rails-upgrade-helper:disable\nb # rails-upgrade-helper:disable X/Y, Z/W\nc\n")
+    file = SourceFile.new("a # ruby-upgrade-helper:disable\nb # ruby-upgrade-helper:disable X/Y, Z/W\nc\n")
     assert file.disabled?("Any/Rule", 1)
     assert file.disabled?("Z/W", 2)
     refute file.disabled?("Any/Rule", 2)
@@ -86,7 +88,7 @@ class CoreTest < Minitest::Test
   end
 
   def test_target_filters_rules
-    ids = Runner.new(paths: [], config: Config.new, target: "5.0").rules.map(&:rule_id)
+    ids = Runner.new(paths: [], config: Config.new, target: "rails=5.0").rules.map(&:rule_id)
     assert_includes ids, "ActionController/FilterToAction"
     refute_includes ids, "ActiveRecord/EnumKeywordArguments"
   end
@@ -106,10 +108,17 @@ class CoreTest < Minitest::Test
     assert_includes doc, "5.1 actionpack: Remove deprecated support to :text in render"
   end
 
+  # Runs in its own process: other tests register throwaway rules in this one.
+  def test_rule_counts_doc_is_current
+    script = File.expand_path("../script/rule_counts.rb", __dir__)
+    output = IO.popen([RbConfig.ruby, script, "--check", { err: %i[child out] }], &:read)
+    assert $CHILD_STATUS.success?, output
+  end
+
   def test_per_offense_versions
     source = "config.serve_static_assets = true\nconfig.serve_static_files = true\n"
     offenses = runner("RenamedConfiguration").process_source(source, path: "config/application.rb").offenses
-    assert_equal [%w[4.2 5.0], %w[5.0 5.1]], offenses.map { |o| [o.deprecated_in, o.removed_in] }
+    assert_equal([%w[4.2 5.0], %w[5.0 5.1]], offenses.map { |o| [o.deprecated_in, o.removed_in] })
   end
 
   def test_diff

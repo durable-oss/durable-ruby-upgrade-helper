@@ -2,6 +2,7 @@
 
 require "bundler/gem_tasks"
 require "minitest/test_task"
+require "rubocop/rake_task"
 
 Minitest::TestTask.create do |t|
   t.libs << "test"
@@ -10,13 +11,44 @@ Minitest::TestTask.create do |t|
   t.warning = false
 end
 
+RuboCop::RakeTask.new
+
+desc "Run the tests with coverage; fail below COVERAGE_MIN percent (default 95)"
+task :coverage do
+  ENV["COVERAGE"] = "1"
+  ENV["COVERAGE_MIN"] ||= "95"
+  Rake::Task[:test].invoke
+end
+
+namespace :doc do
+  desc "Generate the API documentation into doc/"
+  task :api do
+    sh "yard doc --fail-on-warning"
+  end
+
+  desc "Fail if YARD warns or any public method lacks documentation"
+  task :check do
+    sh "yard doc --no-save --no-output --fail-on-warning"
+    stats = `yard stats --list-undoc`
+    abort "undocumented methods:\n#{stats}" unless stats.match?(/^Methods:.*\(\s+0 undocumented\)/)
+  end
+end
+
 namespace :rules do
-  desc "Write docs/RULES.md from the rule metadata"
-  task :doc do
-    require_relative "lib/durable_rails_upgrade_helper"
-    File.write("docs/RULES.md", DurableRailsUpgradeHelper::RulesDoc.render)
+  desc "Write docs/RULE_COUNTS.md, the rule counts per release, from the rule classes"
+  task :counts do
+    ruby "script/rule_counts.rb"
+  end
+
+  desc "Write docs/RULES.md and docs/RULE_COUNTS.md from the rule metadata"
+  task doc: :counts do
+    require_relative "lib/durable_ruby_upgrade_helper"
+    File.write("docs/RULES.md", DurableRubyUpgradeHelper::RulesDoc.render)
     puts "wrote docs/RULES.md"
   end
 end
 
-task default: :test
+desc "Everything CI runs: lint, tests with coverage, documentation check"
+task check: %i[rubocop coverage doc:check]
+
+task default: :check

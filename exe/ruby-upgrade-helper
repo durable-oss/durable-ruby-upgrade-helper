@@ -1,0 +1,6 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require_relative "../lib/durable_ruby_upgrade_helper"
+
+exit DurableRubyUpgradeHelper::CLI.start(ARGV)

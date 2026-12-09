@@ -1,21 +1,62 @@
-# durable-rails-upgrade-helper
+# durable-ruby-upgrade-helper
 
-* https://github.com/durable-oss/durable-rails-upgrade-helper
-* https://rubydoc.info/gems/durable-rails-upgrade-helper
+* https://github.com/durable-oss/durable-ruby-upgrade-helper
+* https://rubydoc.info/gems/durable-ruby-upgrade-helper
 
-## Description
+Finds code that newer versions of Ruby, Rails, or other gems deprecate or
+remove, and rewrites what has a mechanical fix. Each rule names its subject
+(`ruby`, `rails`, or a gem name) and the releases of that subject that
+deprecated and removed the pattern. Fixes are source-level edits in the style
+of Synvert, so formatting and comments outside the changed code stay as they
+were. Ruby files and ERB templates are parsed with Prism; the tool never loads
+your application, Rails, or the gems it checks.
 
-Finds code in a Rails application that newer Rails versions deprecate or
-remove, and rewrites what has a mechanical fix. Each rule names the Rails
-version that deprecated the pattern, the way RuboCop cops name their
-department. Fixes are source-level edits in the style of Synvert, so
-formatting and comments outside the changed code stay as they were. Ruby files
-and ERB templates are parsed with Prism; the tool never loads your application
-or Rails. A few rules cover Ruby APIs that were removed in the Ruby versions
-newer Rails releases require (`File.exists?`, `Fixnum`, `URI.escape`).
+## Quick Start
 
-Flags pick the mode. `--scan` reports offenses, `--fix` rewrites files, and
-the two together do both. With neither, it scans.
+```bash
+gem install durable-ruby-upgrade-helper
+cd path/to/app
+ruby-upgrade-helper --target ruby=3.4,rails=7.2   # report what breaks or warns
+ruby-upgrade-helper --target ruby=3.4,rails=7.2 --diff   # preview the safe fixes
+```
+
+Each offense prints its file and line, the rule, and whether the target
+versions remove the code (it will break) or deprecate it (it still runs).
+
+## Installation
+
+```bash
+gem install durable-ruby-upgrade-helper
+ruby-upgrade-helper --version
+```
+
+Or add it to the Gemfile of the project you are upgrading:
+
+```ruby
+gem "durable-ruby-upgrade-helper", require: false, group: :development
+```
+
+It needs Ruby 3.1 or later and the `prism` gem (1.x or 2.x), which Ruby 3.3
+and later already bundle. Your project can be on an older Ruby: the tool reads
+its source, it does not run it.
+
+## Usage
+
+### What it checks
+
+Versions are tracked per subject. The tool reads what the project runs today
+from `Gemfile.lock` (every gem, Rails included) and from `Gemfile.lock`'s
+`RUBY VERSION`, `.ruby-version`, `.tool-versions`, or the Gemfile's `ruby`
+line. `--target` and `--from` take `NAME=VERSION` lists, such as
+`--target ruby=3.4,rails=7.1`. Rules for a gem the lockfile lacks are skipped.
+
+Ruby rules cover removed APIs (`File.exists?`, `Fixnum`, `taint`,
+`Random::DEFAULT`, `URI.escape`), changed behavior (`$SAFE`, `lambda(&block)`,
+`open("|cmd")`), positional options that became keywords (`YAML.safe_load`,
+`ERB.new`), and libraries that left the default gems (`require "csv"` on Ruby
+3.4 without `csv` in the Gemfile). Every rule and its sources are listed in
+[docs/RULES.md](docs/RULES.md); [docs/RULE_COUNTS.md](docs/RULE_COUNTS.md)
+counts them per release.
 
 Rules come in two kinds. Deprecation rules find code that a release
 deprecates, removes, or gives a new meaning to; they always run.
@@ -23,40 +64,10 @@ Modernization rules find code that still works but has a newer idiom
 (`params.expect`, `after_create_commit`, Turbo data attributes,
 `ApplicationRecord`); they run with `--modernize`, or when named with `--only`.
 
-## Examples
+### Modes
 
-```bash
-# Report everything (the default mode). Exits 1 when offenses remain.
-rails-upgrade-helper path/to/app
-
-# Only code that is already broken at the target version; fix just that
-rails-upgrade-helper --removals --fix --target 7.0 path/to/app
-
-# Load your own rules (also: `require:` in .rails-upgrade-helper.yml)
-rails-upgrade-helper --require "lib/upgrade_rules/**/*.rb" path/to/app
-
-# Only what matters for moving from 6.0 to 6.1: skip what 6.0 already
-# removed, and what was deprecated after 6.1
-rails-upgrade-helper --from 6.0 --target 6.1 path/to/app
-
-# Preview the fixes as a unified diff without writing anything
-rails-upgrade-helper --diff path/to/app
-
-# Apply safe fixes; print only the summary
-rails-upgrade-helper --fix path/to/app
-
-# Report every offense, and apply safe and unsafe fixes
-rails-upgrade-helper --scan --fix-unsafe path/to/app
-
-# One rule, JSON output for CI
-rails-upgrade-helper --only FilterToAction --format json path/to/app
-
-# Include modernization rules
-rails-upgrade-helper --modernize --diff path/to/app
-
-# Show every rule, its Rails version, its kind, and whether it can fix
-rails-upgrade-helper --list-rules --modernize
-```
+Flags pick the mode. `--scan` reports offenses, `--fix` rewrites files, and
+the two together do both. With neither, it scans.
 
 Safe fixes keep behavior the same in ordinary code. Unsafe fixes
 (`--fix-unsafe`) are usually right, but can be wrong: `update_attributes` may
@@ -64,26 +75,75 @@ belong to something other than a model, `render text:` served HTML, and
 `redirect_to :back` needs a fallback route, which the fix sets to `root_path`.
 Review those diffs. Rules marked "report" have no mechanical fix.
 
-Run it from Ruby:
+### Examples
+
+```bash
+# Report everything (the default mode). Exits 1 when offenses remain.
+ruby-upgrade-helper path/to/app
+
+# Only code that is already broken at the target versions; fix just that
+ruby-upgrade-helper --removals --fix --target rails=7.0 path/to/app
+
+# Only what matters for moving from Rails 6.0 to 6.1: skip what 6.0 already
+# removed, and what was deprecated after 6.1
+ruby-upgrade-helper --from rails=6.0 --target rails=6.1 path/to/app
+
+# Moving Ruby from 3.1 to 3.4 and Rails to 7.2 at the same time
+ruby-upgrade-helper --from ruby=3.1 --target ruby=3.4,rails=7.2 path/to/app
+
+# Preview the fixes as a unified diff without writing anything
+ruby-upgrade-helper --diff path/to/app
+
+# Apply safe fixes; print only the summary
+ruby-upgrade-helper --fix path/to/app
+
+# Report every offense, and apply safe and unsafe fixes
+ruby-upgrade-helper --scan --fix-unsafe path/to/app
+
+# One rule, JSON output for CI
+ruby-upgrade-helper --only FilterToAction --format json path/to/app
+
+# Include modernization rules
+ruby-upgrade-helper --modernize --diff path/to/app
+
+# Load your own rules
+ruby-upgrade-helper --require "lib/upgrade_rules/**/*.rb" path/to/app
+
+# Show every rule, its subject and version, its kind, and whether it can fix
+ruby-upgrade-helper --list-rules --modernize
+```
+
+Text output is colored when stdout is a terminal. `--no-color` or a non-empty
+`NO_COLOR` environment variable turns it off.
+
+### Silencing a line
+
+Add a trailing comment, optionally naming rules. In ERB, use an ERB comment on
+the same line (`<%# ruby-upgrade-helper:disable %>`).
 
 ```ruby
-require "durable_rails_upgrade_helper"
+before_filter :legacy # ruby-upgrade-helper:disable ActionController/FilterToAction
+```
 
-report = DurableRailsUpgradeHelper::Runner.new(paths: ["app", "config"], target: "7.1").run
+### From Ruby
+
+```ruby
+require "durable_ruby_upgrade_helper"
+
+report = DurableRubyUpgradeHelper::Runner.new(paths: ["app", "config"], target: { ruby: "3.4", rails: "7.1" }).run
 report.offenses.each { |o| puts "#{o.path}:#{o.line} #{o.rule_id} #{o.message}" }
 ```
 
-Silence a line with a trailing comment, optionally naming rules. In ERB, use
-an ERB comment on the same line (`<%# rails-upgrade-helper:disable %>`).
+## Configuration
 
-```ruby
-before_filter :legacy # rails-upgrade-helper:disable ActionController/FilterToAction
-```
-
-Configure a project with `.rails-upgrade-helper.yml` at its root:
+Configure a project with `.ruby-upgrade-helper.yml` at its root:
 
 ```yaml
-target: "7.1"
+from:
+  ruby: "3.1"
+target:
+  ruby: "3.4"
+  rails: "7.1"
 modernize: true
 exclude:
   - "lib/legacy/**/*"
@@ -98,61 +158,76 @@ rules:
 `vendor/`, `node_modules/`, `tmp/`, `log/`, `public/`, `storage/`, and
 `db/schema.rb` are always skipped.
 
-Writing a rule: subclass `DurableRailsUpgradeHelper::Rule`, declare its
-metadata, and define `on_<node type>` handlers for the Prism nodes it cares
-about. Load the file before running and it registers itself.
+Quote versions in YAML: an unquoted `7.10` reads as the number 7.1.
+
+The config can also list rule files to load:
+
+```yaml
+require:
+  - "lib/upgrade_rules/**/*.rb"
+```
+
+Loading them runs Ruby code from the project, so the tool refuses a config
+with `require:` unless you pass `--trust-config`. From Ruby, pass
+`Config.load(root: dir, trust: true)` as the runner's `config:`.
+
+## Exit status
+
+| Status | Meaning |
+| --- | --- |
+| 0 | No offenses remain (after fixing, with `--fix`) |
+| 1 | Offenses remain |
+| 2 | Bad option, config file, rule name, or path; nothing was checked |
+
+## Writing rules
+
+Subclass `DurableRubyUpgradeHelper::Rule`, declare its metadata, and define
+`on_<node type>` handlers for the Prism nodes it cares about. `subject` names
+what the versions belong to: `"rails"` (the default), `"ruby"`, or a gem name.
+Rules for a gem run only when the project's Gemfile.lock has it. Put the file
+under a department module in `DurableRubyUpgradeHelper::Rules` and load it with
+`--require` (or `require:` in the config, with `--trust-config`); the registry
+finds it by walking that namespace, the same way it loads the built-in rules.
 
 ```ruby
-class NoFoo < DurableRailsUpgradeHelper::Rule
-  rule_id "Custom/NoFoo"
-  rails_version "7.0"
-  summary "Use bar instead of foo."
-  autocorrect :safe
+module DurableRubyUpgradeHelper
+  module Rules
+    module Devise
+      class NoFoo < Rule
+        subject "devise"
+        deprecated "4.0", changelog: "Deprecate foo"
+        removed "5.0"
+        summary "Use bar instead of foo."
+        autocorrect :safe
 
-  def on_call(node)
-    return unless node.name == :foo && node.message_loc
+        def on_call(node)
+          return unless node.name == :foo && node.message_loc
 
-    add_offense(node.message_loc) { |fix| fix.replace(node.message_loc, "bar") }
+          add_offense(node.message_loc) { |fix| fix.replace(node.message_loc, "bar") }
+        end
+      end
+    end
   end
 end
 ```
 
-## Dependencies
+`rake rules:doc` regenerates docs/RULES.md and docs/RULE_COUNTS.md from the
+rule classes; the test suite fails when RULE_COUNTS.md is out of date.
 
-* prism (bundled with Ruby 3.3 and later)
+## Security
 
-## Installation
+The tool reads files and, with `--fix`, writes them back in place. Run fixes
+on a clean git checkout so every change can be reviewed and reverted. It runs
+no code from the project it scans, except rule files you name with
+`--require` or allow with `--trust-config`. See [SECURITY.md](SECURITY.md) to
+report a vulnerability.
 
-```bash
-gem install durable-rails-upgrade-helper
-```
+## Contributing
 
-Or add to your Gemfile:
-
-```ruby
-gem "durable-rails-upgrade-helper", require: false, group: :development
-```
+See [CONTRIBUTING.md](CONTRIBUTING.md). In short: `bundle install`, then
+`bundle exec rake` runs RuboCop, the tests with coverage, and the
+documentation check.
 
 ## License
 
-Copyright 2026 Durable Programming, LLC.
-
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-"Software"), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
-
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS
-BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
-ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
-CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+MIT. Copyright 2026 Durable Programming, LLC. See [LICENSE.txt](LICENSE.txt).

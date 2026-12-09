@@ -23,14 +23,14 @@ class CLITest < Minitest::Test
   def cli(*args)
     out = StringIO.new
     err = StringIO.new
-    status = DurableRailsUpgradeHelper::CLI.start([*args, @dir], out: out, err: err)
+    status = DurableRubyUpgradeHelper::CLI.start([*args, @dir], out: out, err: err)
     [status, out.string, err.string]
   end
 
   def test_scan_is_the_default_and_writes_nothing
     status, out, = cli
     assert_equal 1, status
-    assert_includes out, "Rails 6.1.7 in Gemfile.lock"
+    assert_includes out, "project runs Rails 6.1.7"
     assert_includes out, "posts_controller.rb:2:3: removal [Correctable] ActionController/FilterToAction"
     assert_includes out, "3 offenses found (2 removals, 1 upcoming), 2 fixable with --fix, 1 more with --fix-unsafe"
     refute_includes out, "vendor/bundle"
@@ -72,10 +72,10 @@ class CLITest < Minitest::Test
 
   def test_from_skips_patterns_the_current_version_already_removed
     # before_filter was removed in 5.1; to_s(:db) and update_attributes were not yet removed by 6.0.
-    _, out, = cli("--from", "6.0")
+    _, out, = cli("--from", "rails=6.0")
     assert_includes out, "2 offenses found"
-    assert_includes out, "upgrading from Rails 6.0"
-    _, out, = cli("--from", "7.1")
+    assert_includes out, "upgrading from Rails 6.0;"
+    _, out, = cli("--from", "rails=7.1")
     assert_includes out, "0 offenses found"
   end
 
@@ -85,21 +85,21 @@ class CLITest < Minitest::Test
   end
 
   def test_target
-    _, out, = cli("--target", "6.0")
+    _, out, = cli("--target", "rails=6.0")
     assert_includes out, "2 offenses found"
   end
 
   def test_json
     _, out, = cli("--format", "json")
     data = JSON.parse(out)
-    assert_equal "6.1.7", data.dig("metadata", "rails_version")
+    assert_equal "6.1.7", data.dig("metadata", "current", "rails")
     assert_equal 3, data.dig("summary", "offenses")
     rules = data["files"].flat_map { |f| f["offenses"].map { |o| o["rule"] } }
     assert_includes rules, "ActiveSupport/ToFormattedString"
   end
 
   def test_config_file
-    File.write("#{@dir}/.rails-upgrade-helper.yml", "exclude:\n  - app/models/**/*\n")
+    File.write("#{@dir}/.ruby-upgrade-helper.yml", "exclude:\n  - app/models/**/*\n")
     _, out, = cli
     assert_includes out, "1 offense found"
   end
@@ -140,7 +140,7 @@ class CLITest < Minitest::Test
 
   def test_phases_against_gemfile_lock_version
     _, out, = cli
-    assert_includes out, "phases judged against Rails 6.1.7"
+    assert_includes out, "phases judged against Ruby latest, Rails 6.1.7"
     assert_includes out, "(2 removals, 1 upcoming)"
     assert_includes out, "post.rb:4:16: upcoming"
   end
@@ -150,7 +150,7 @@ class CLITest < Minitest::Test
     assert_includes out, "2 offenses found (2 removals)"
     _, out, = cli("--deprecations")
     assert_includes out, "1 offense found (1 upcoming)"
-    _, out, = cli("--deprecations", "--target", "7.0")
+    _, out, = cli("--deprecations", "--target", "rails=7.0")
     assert_includes out, "1 offense found (1 deprecation)"
   end
 
@@ -163,7 +163,7 @@ class CLITest < Minitest::Test
   def test_require_loads_plugin_rules
     FileUtils.mkdir_p("#{@dir}/upgrade_rules")
     File.write("#{@dir}/upgrade_rules/no_sleep.rb", <<~RUBY)
-      module DurableRailsUpgradeHelper
+      module DurableRubyUpgradeHelper
         module Rules
           module Custom
             class NoSleep < Rule
@@ -182,10 +182,74 @@ class CLITest < Minitest::Test
     assert_includes out, "Custom/NoSleep: No sleep in models."
   end
 
+  def test_missing_path_stops_before_fixing_anything
+    out = StringIO.new
+    err = StringIO.new
+    status = DurableRubyUpgradeHelper::CLI.start(["--fix", @dir, "#{@dir}/nope"], out: out, err: err)
+    assert_equal 2, status
+    assert_includes err.string, "no such file or directory"
+    assert_equal MODEL, File.read("#{@dir}/app/models/post.rb")
+  end
+
+  def test_config_require_needs_trust
+    write_config_rule("NoNap", :nap)
+    status, _, err = cli
+    assert_equal 2, status
+    assert_includes err, "--trust-config"
+  end
+
+  def test_trust_config_loads_config_rules
+    write_config_rule("NoDoze", :doze)
+    File.write("#{@dir}/app/models/post.rb", "class Post < ApplicationRecord\n  def x = doze(1)\nend\n")
+    _, out, = cli("--trust-config", "--only", "Custom/NoDoze")
+    assert_includes out, "Custom/NoDoze"
+  end
+
+  def test_no_color_env_disables_default_color
+    tty = StringIO.new
+    def tty.tty? = true
+    with_env("NO_COLOR" => "1") do
+      refute DurableRubyUpgradeHelper::CLI.new(out: tty).instance_variable_get(:@options)[:color]
+    end
+    with_env("NO_COLOR" => nil) do
+      assert DurableRubyUpgradeHelper::CLI.new(out: tty).instance_variable_get(:@options)[:color]
+    end
+  end
+
   def test_clean_project_exits_zero
     FileUtils.rm_rf("#{@dir}/app")
     status, out, = cli
     assert_equal 0, status
     assert_includes out, "0 offenses found"
+  end
+
+  private
+
+  def write_config_rule(name, method)
+    FileUtils.mkdir_p("#{@dir}/upgrade_rules")
+    File.write("#{@dir}/upgrade_rules/#{method}.rb", <<~RUBY)
+      module DurableRubyUpgradeHelper
+        module Rules
+          module Custom
+            class #{name} < Rule
+              summary "No #{method}."
+              deprecated "1.0"
+              def on_call(node)
+                add_offense(node) if node.name == :#{method} && node.receiver.nil?
+              end
+            end
+          end
+        end
+      end
+    RUBY
+    File.write("#{@dir}/#{DurableRubyUpgradeHelper::Config::FILE_NAME}", "require:\n  - upgrade_rules/#{method}.rb\n")
+  end
+
+  def with_env(vars)
+    saved = vars.keys.to_h { |k| [k, ENV.fetch(k, nil)] }
+    vars.each { |k, v| ENV[k] = v }
+    yield
+  ensure
+    saved.each { |k, v| ENV[k] = v }
   end
 end

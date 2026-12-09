@@ -1,7 +1,16 @@
 # frozen_string_literal: true
 
+if ENV["COVERAGE"]
+  require "simplecov"
+  SimpleCov.start do
+    add_filter "/test/"
+    enable_coverage :branch
+    minimum_coverage line: Integer(ENV.fetch("COVERAGE_MIN", 0))
+  end
+end
+
 $LOAD_PATH.unshift File.expand_path("../lib", __dir__)
-require "durable_rails_upgrade_helper"
+require "durable_ruby_upgrade_helper"
 require "minitest/autorun"
 require "tmpdir"
 require "fileutils"
@@ -33,8 +42,8 @@ module Minitest
     end
 
     def runner(rule_id, **options)
-      DurableRailsUpgradeHelper::Runner.new(paths: [], only: [rule_id],
-                                            config: DurableRailsUpgradeHelper::Config.new, **options)
+      DurableRubyUpgradeHelper::Runner.new(paths: [], only: [rule_id],
+                                           config: DurableRubyUpgradeHelper::Config.new, **options)
     end
   end
 end

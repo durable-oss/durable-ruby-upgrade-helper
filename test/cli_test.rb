@@ -202,7 +202,7 @@ class CLITest < Minitest::Test
   end
 
   def test_failing_rule_skips_its_file_and_exits_three
-    write_failing_rule("Boom")
+    write_failing_rule
     status, out, err = cli("--fix", "--require", "#{@dir}/upgrade_rules/boom.rb")
     assert_equal 3, status
     assert_includes out, "Custom/Boom failed at #{@dir}/app/models/broken.rb:1: RuntimeError: kaboom; skipped"
@@ -213,15 +213,14 @@ class CLITest < Minitest::Test
     assert_includes File.read("#{@dir}/app/controllers/posts_controller.rb"), "before_action :login"
   end
 
-  # Each test names its own class: reopening a rule class from a second
-  # file would leave it registered under the first file only.
-  def write_failing_rule(class_name)
+  # Both tests define the same class, so the second reopens it.
+  def write_failing_rule
     FileUtils.mkdir_p("#{@dir}/upgrade_rules")
     File.write("#{@dir}/upgrade_rules/boom.rb", <<~RUBY)
       module DurableRubyUpgradeHelper
         module Rules
           module Custom
-            class #{class_name} < Rule
+            class Boom < Rule
               summary "Explodes on boom."
               deprecated "1.0"
               def on_call(node)
@@ -236,10 +235,10 @@ class CLITest < Minitest::Test
   end
 
   def test_failing_rule_backtrace_with_debug
-    write_failing_rule("BoomDebug")
+    write_failing_rule
     status, _, err = cli("--debug", "--require", "#{@dir}/upgrade_rules/boom.rb")
     assert_equal 3, status
-    assert_includes err, "Custom/BoomDebug failed at #{@dir}/app/models/broken.rb:1: RuntimeError: kaboom"
+    assert_includes err, "Custom/Boom failed at #{@dir}/app/models/broken.rb:1: RuntimeError: kaboom"
     assert_match(%r{^  .*upgrade_rules/boom\.rb:\d+:in}, err)
   end
 

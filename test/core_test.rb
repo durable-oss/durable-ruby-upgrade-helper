@@ -99,6 +99,38 @@ class CoreTest < Minitest::Test
                  error.message
   end
 
+  def test_load_registers_a_rule_reopened_by_another_file
+    rule = <<~RUBY
+      module DurableRubyUpgradeHelper
+        module Rules
+          module Custom
+            class Reopened < Rule
+              summary "Reopened."
+              deprecated "1.0"
+            end
+          end
+        end
+      end
+    RUBY
+    Dir.mktmpdir do |dir|
+      File.write("#{dir}/first.rb", rule)
+      File.write("#{dir}/second.rb", rule)
+      first = Registry.default.dup
+      first.load("#{dir}/first.rb")
+      assert first["Custom/Reopened"]
+      # The class now dates from first.rb, which is gone; second.rb reopens it.
+      File.delete("#{dir}/first.rb")
+      second = Registry.default.dup
+      second.load("#{dir}/second.rb")
+      assert second["Custom/Reopened"], "a rule reopened by the loaded file should be registered"
+      # second.rb is already required; a later registry still gets its rules.
+      third = Registry.default.dup
+      third.load("#{dir}/second.rb")
+      assert third["Custom/Reopened"]
+      assert_nil Registry.default["Custom/Reopened"]
+    end
+  end
+
   def test_register_rejects_conflicting_ids
     impostor = Class.new(Rule) { rule_id("ActionController/FilterToAction") }
     assert_raises(ConfigurationError) { Registry.default.dup.register(impostor) }

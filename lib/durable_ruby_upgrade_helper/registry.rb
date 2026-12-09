@@ -54,6 +54,47 @@ module DurableRubyUpgradeHelper
       def rule_classes(base = Rule)
         base.subclasses.flat_map { |subclass| [subclass, *rule_classes(subclass)] }
       end
+
+      # Requires rule files and returns the {Rule} classes whose bodies they
+      # open, including classes an earlier file defined and these reopen.
+      # What each file opened is kept for the life of the process, as
+      # +require+ keeps the file itself, so a later registry that loads an
+      # already-required file still gets its rules.
+      #
+      # @param files [Array<String>] real paths
+      # @return [Array<Class<Rule>>]
+      def require_rules(files)
+        @rules_by_file ||= {}
+        pending = files.reject { |file| @rules_by_file.key?(file) }
+        opened = trace_rule_classes(pending) { pending.each { |file| require file } }
+        pending.each { |file| @rules_by_file[file] = opened[file] }
+        files.flat_map { |file| @rules_by_file[file] }.uniq
+      end
+
+      private
+
+      # Runs the block and collects, per file in +files+, the Rule classes
+      # whose +class+ bodies run in that file. Filtering by file keeps out
+      # classes from other files and other threads.
+      def trace_rule_classes(files, &)
+        wanted = files.to_set
+        opened = Hash.new { |hash, file| hash[file] = [] }
+        trace = TracePoint.new(:class) do |event|
+          klass = event.self
+          next unless klass.is_a?(Class) && klass < Rule
+
+          file = real_path(event.path)
+          opened[file] << klass if wanted.include?(file)
+        end
+        trace.enable(&)
+        opened
+      end
+
+      def real_path(path)
+        File.realpath(path)
+      rescue SystemCallError
+        nil
+      end
     end
 
     # @param rules [Hash{String => Class<Rule>}] rules by id
@@ -108,9 +149,12 @@ module DurableRubyUpgradeHelper
 
         matches
       end
-      files.each { |file| require file }
-      sources = files.to_set { |file| File.realpath(file) }
-      Registry.rule_classes.each { |rule| register(rule) if defined_in?(rule, sources) }
+      sources = files.map { |file| File.realpath(file) }
+      opened = Registry.require_rules(sources)
+      # A file required before, outside any registry, opened its classes
+      # untraced; fall back to where their constants were first defined.
+      located = Registry.rule_classes.select { |rule| first_defined_in?(rule, sources.to_set) }
+      (opened | located).each { |rule| register(rule) if registrable?(rule) }
       files
     end
 
@@ -142,8 +186,12 @@ module DurableRubyUpgradeHelper
       id.include?("/") ? @rules.keys : @rules.keys.map { |key| key.split("/").last }
     end
 
-    def defined_in?(rule, sources)
-      return false if rule.abstract? || rule.name.nil? || rule.rule_id.nil?
+    def registrable?(rule)
+      !rule.abstract? && !rule.name.nil? && !rule.rule_id.nil?
+    end
+
+    def first_defined_in?(rule, sources)
+      return false if rule.name.nil?
 
       file, = Object.const_source_location(rule.name)
       # The file of a rule loaded earlier may be gone by now.

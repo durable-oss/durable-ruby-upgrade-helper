@@ -33,6 +33,7 @@ module DurableRubyUpgradeHelper
   autoload :CLI,                "#{__dir__}/durable_ruby_upgrade_helper/cli"
   autoload :Formatters,         "#{__dir__}/durable_ruby_upgrade_helper/formatters"
   autoload :Lockfiles,          "#{__dir__}/durable_ruby_upgrade_helper/lockfiles"
+  autoload :Selection,          "#{__dir__}/durable_ruby_upgrade_helper/selection"
 
   # Rule classes, one department module per Rails framework
   # (Rules::ActiveRecord, Rules::ActionController, ...).

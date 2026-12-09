@@ -5,18 +5,14 @@ module DurableRubyUpgradeHelper
   class Inspector
     # @param rules [Array<Class<Rule>>]
     # @param config [Config]
-    # @param target [Versions] drop offenses deprecated after these versions
-    # @param from [Versions] drop offenses removed in or before these versions
+    # @param selection [Selection] its +target+ and +from+ drop offenses
+    #   outside the upgrade; its +phases+ say which to keep
     # @param at [Versions] versions that decide each offense's phase
-    # @param phases [Array<Symbol>] phases to keep (see {Lifecycle::PHASES})
-    def initialize(rules, config: Config.new, target: Versions.new, from: Versions.new, at: Versions.new,
-                   phases: Lifecycle::PHASES)
+    def initialize(rules, config: Config.new, selection: Selection.new, at: Versions.new)
       @rules = rules
       @config = config
-      @target = target
-      @from = from
+      @selection = selection
       @at = at
-      @phases = phases
     end
 
     # @param file [SourceFile]
@@ -34,21 +30,25 @@ module DurableRubyUpgradeHelper
         rules&.each { |rule| rule.public_send(method, node) }
       end
 
-      offenses = active.flat_map(&:offenses)
-      offenses.reject! { |o| beyond_target?(o) || removed_before_from?(o) }
-      offenses.select! { |o| @phases.include?(o.phase(@at)) } unless @phases == Lifecycle::PHASES
+      offenses = active.flat_map(&:offenses).select { |o| in_selection?(o) }
       offenses.sort_by { |o| [o.line, o.column, o.rule_id] }
     end
 
     private
 
+    def in_selection?(offense)
+      return false if beyond_target?(offense) || removed_before_from?(offense)
+
+      @selection.all_phases? || @selection.phases.include?(offense.phase(@at))
+    end
+
     def beyond_target?(offense)
-      limit = @target.gem_version(offense.subject)
+      limit = @selection.target.gem_version(offense.subject)
       limit && Gem::Version.new(offense.deprecated_in) > limit
     end
 
     def removed_before_from?(offense)
-      start = @from.gem_version(offense.subject)
+      start = @selection.from.gem_version(offense.subject)
       start && offense.removed_in && Gem::Version.new(offense.removed_in) <= start
     end
   end

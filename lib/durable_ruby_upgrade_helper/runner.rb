@@ -14,6 +14,8 @@ module DurableRubyUpgradeHelper
 
     # @return [Array<Class<Rule>>] the rules this run uses
     attr_reader :rules
+    # @return [Versions] versions read from the project's files
+    attr_reader :current
 
     # @param paths [Array<String>] files or directories to inspect. Inside a
     #   directory, symbolic links are skipped; a link named here is followed.
@@ -21,33 +23,23 @@ module DurableRubyUpgradeHelper
     # @param fix [Boolean] apply automatic fixes
     # @param unsafe [Boolean] also apply fixes that may change behavior
     # @param write [Boolean] write fixed files to disk (false for --diff)
-    # @param target [Versions, Hash, String, nil] versions to upgrade to, by
-    #   subject ("ruby=3.4,rails=7.1"); rules deprecated after them are skipped
-    # @param only [Array<String>] run just these rules
-    # @param except [Array<String>] skip these rules
-    # @param from [Versions, Hash, String, nil] versions the project runs
-    #   today, by subject; skips patterns those versions already removed
-    # @param phases [Array<Symbol>] which phases to report and fix: :removed
-    #   (broken at the evaluated version), :deprecated (warns), :upcoming
-    # @param modernize [Boolean] also run rules for code that works but is outdated
     # @param config [Config, nil] defaults to the root's .ruby-upgrade-helper.yml
+    # @param selection [Hash] options for {Selection#initialize}: +target+,
+    #   +from+, +only+, +except+, +modernize+, +phases+. The config's
+    #   target, from, and modernize fill in what these leave open.
     # @raise [ConfigurationError] for bad config or unknown rules
-    def initialize(paths: ["."], root: Dir.pwd, fix: false, unsafe: false, write: true,
-                   target: nil, only: [], except: [], modernize: false, from: nil, phases: Lifecycle::PHASES, config: nil)
+    def initialize(paths: ["."], root: Dir.pwd, fix: false, unsafe: false, write: true, config: nil, **selection)
       @paths = paths
       @root = File.expand_path(root)
       @fix = fix
       @unsafe = unsafe
       @write = write
       @config = config || Config.load(root: @root)
-      @target = @config.target.merge(Versions.parse(target, what: "target"))
-      @modernize = modernize || @config.modernize
-      @from = @config.from.merge(Versions.parse(from, what: "from"))
+      @selection = Selection.new(**selection).under(@config)
       @current = Versions.detect(@root)
       @lockfile = File.file?(File.join(@root, "Gemfile.lock"))
-      @rules = select_rules(only, except)
-      @inspector = Inspector.new(@rules, config: @config, target: @target, from: @from,
-                                         at: evaluated_versions, phases: phases)
+      @rules = select_rules
+      @inspector = Inspector.new(@rules, config: @config, selection: @selection, at: evaluated_versions)
       @lockfiles = Lockfiles.new(@root)
     end
 
@@ -60,7 +52,7 @@ module DurableRubyUpgradeHelper
 
       results = each_file.map { |path, relative| process(path, relative) }
       Report.new(files: results, rules: rules, current: @current, at: evaluated_versions,
-                 target: @target, from: @from, fix: @fix, write: @write)
+                 target: @selection.target, from: @selection.from, fix: @fix, write: @write)
     end
 
     # The versions phases are judged against, by subject: the target when
@@ -68,11 +60,8 @@ module DurableRubyUpgradeHelper
     # a subject with neither counts as its latest release.
     # @return [Versions]
     def evaluated_versions
-      @current.merge(@target)
+      @current.merge(@selection.target)
     end
-
-    # @return [Versions] versions read from the project's files
-    attr_reader :current
 
     # Inspects (and fixes, if enabled) a source string without touching disk.
     #
@@ -85,16 +74,15 @@ module DurableRubyUpgradeHelper
 
     private
 
-    def select_rules(only, except)
-      selected = only.empty? ? Registry.all : only.map { |id| Registry.find(id) }
-      skipped = except.map { |id| Registry.find(id) }
-      selected -= skipped
-      if only.empty?
+    def select_rules
+      selected = @selection.only.empty? ? Registry.all : @selection.only.map { |id| Registry.find(id) }
+      selected -= @selection.except.map { |id| Registry.find(id) }
+      if @selection.only.empty?
         selected = selected.select { |rule| @config.enabled?(rule) && uses_subject?(rule.subject) }
-        selected = selected.reject(&:modernization?) unless @modernize
+        selected = selected.reject(&:modernization?) unless @selection.modernize?
       end
       selected.select do |rule|
-        limit = @target.gem_version(rule.subject)
+        limit = @selection.target.gem_version(rule.subject)
         limit.nil? || rule.gem_version <= limit
       end
     end
@@ -103,7 +91,8 @@ module DurableRubyUpgradeHelper
     # has it, when there is no Gemfile.lock to tell, or when --target or
     # --from names it.
     def uses_subject?(subject)
-      subject == "ruby" || !@lockfile || @current.key?(subject) || @target.key?(subject) || @from.key?(subject)
+      subject == "ruby" || !@lockfile || @current.key?(subject) ||
+        @selection.target.key?(subject) || @selection.from.key?(subject)
     end
 
     def each_file

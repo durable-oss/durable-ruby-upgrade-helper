@@ -43,9 +43,7 @@ module DurableRubyUpgradeHelper
 
       runner = Runner.new(
         paths: paths, root: root, config: config,
-        fix: @options[:fix], unsafe: @options[:unsafe], write: !@options[:diff],
-        target: @options[:target], only: @options[:only], except: @options[:except],
-        modernize: @options[:modernize], from: @options[:from], phases: phases
+        fix: @options[:fix], unsafe: @options[:unsafe], write: !@options[:diff], **selection
       )
       report = runner.run
       output(report)
@@ -62,6 +60,11 @@ module DurableRubyUpgradeHelper
       return false if ENV.fetch("NO_COLOR", "") != ""
 
       out.respond_to?(:tty?) && out.tty?
+    end
+
+    def selection
+      { target: @options[:target], from: @options[:from], only: @options[:only], except: @options[:except],
+        modernize: @options[:modernize], phases: phases }
     end
 
     def output(report)

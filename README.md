@@ -168,8 +168,15 @@ require:
 ```
 
 Loading them runs Ruby code from the project, so the tool refuses a config
-with `require:` unless you pass `--trust-config`. From Ruby, pass
-`Config.load(root: dir, trust: true)` as the runner's `config:`.
+with `require:` unless you pass `--trust-config`. From Ruby, load the config
+into a copy of the default registry and give the runner both, so the rules
+stay out of later runs:
+
+```ruby
+registry = DurableRubyUpgradeHelper::Registry.default.dup
+config = DurableRubyUpgradeHelper::Config.load(root: dir, trust: true, registry: registry)
+DurableRubyUpgradeHelper::Runner.new(paths: [dir], root: dir, config: config, registry: registry).run
+```
 
 ## Exit status
 

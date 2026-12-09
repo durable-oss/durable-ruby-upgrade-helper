@@ -1,6 +1,12 @@
 # Changelog
 
 ## [Unreleased]
+- Rules loaded with `--require` or a trusted config's `require:` go into a
+  per-run copy of the registry (`Registry.default.dup`) and no longer stay
+  registered for later runs in the same process. `Registry` is now a class;
+  `Registry.all`, `.find`, `.register`, and `.load` still act on
+  `Registry.default`. `--require` rules can now be named under the config's
+  `rules:`.
 - Security: `--fix` no longer writes through symbolic links found while
   walking a directory. A link inside the project that pointed outside it got
   its target rewritten. Links inside scanned directories are now skipped;

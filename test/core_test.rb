@@ -49,7 +49,7 @@ class CoreTest < Minitest::Test
       next if dept == "support"
 
       id = [dept, name.delete_suffix(".rb")].map { |part| part.split("_").map(&:capitalize).join }.join("/")
-      assert Registry.registry.key?(id), "#{path} should define #{id}"
+      assert Registry.default[id], "#{path} should define #{id}"
     end
   end
 
@@ -69,7 +69,7 @@ class CoreTest < Minitest::Test
 
   def test_register_rejects_conflicting_ids
     impostor = Class.new(Rule) { rule_id("ActionController/FilterToAction") }
-    assert_raises(ConfigurationError) { Registry.register(impostor) }
+    assert_raises(ConfigurationError) { Registry.default.dup.register(impostor) }
   end
 
   def test_lifecycle_phases

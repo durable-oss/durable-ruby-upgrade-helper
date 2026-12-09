@@ -180,6 +180,11 @@ class CLITest < Minitest::Test
     File.write("#{@dir}/app/models/post.rb", "class Post < ApplicationRecord\n  def x = sleep(1)\nend\n")
     _, out, = cli("--require", "#{@dir}/upgrade_rules/*.rb", "--only", "Custom/NoSleep")
     assert_includes out, "Custom/NoSleep: No sleep in models."
+    # The rule was loaded for that run only.
+    assert_nil DurableRubyUpgradeHelper::Registry.default["Custom/NoSleep"]
+    status, _, err = cli("--only", "Custom/NoSleep")
+    assert_equal 2, status
+    assert_includes err, "unknown rule: Custom/NoSleep"
   end
 
   def test_fix_skips_symlinks_found_in_directories

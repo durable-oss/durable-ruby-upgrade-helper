@@ -1,86 +1,149 @@
 # frozen_string_literal: true
 
+require "set"
+
 module DurableRubyUpgradeHelper
-  # Rule registry, loaded in the abachrome style: the bottom of this file
-  # requires every rule file by glob, then walks the {Rules} namespace and
-  # registers every concrete {Rule} subclass under the id its constant path
-  # gives it. Rules are therefore registered as soon as the registry loads.
+  # A set of rules by id.
   #
-  # Third-party rules either live in a department module under {Rules} and
-  # are picked up by {.load}, or call {DurableRubyUpgradeHelper.register_rule}.
-  module Registry
+  # {.default} holds the built-in rules (every concrete {Rule} subclass under
+  # the {Rules} namespace, required by glob when this file loads) and any a
+  # plugin registers with {DurableRubyUpgradeHelper.register_rule}. A run that
+  # loads extra rule files (+--require+, a trusted config's +require:+) loads
+  # them into its own copy, so they do not leak into later runs in the same
+  # process.
+  class Registry
     BUILTIN_GLOB = File.join(__dir__, "rules", "**", "*.rb")
 
     class << self
-      # @return [Hash{String => Class<Rule>}] rules by id
-      def registry
-        @registry ||= {}
+      # @return [Registry] the process-wide registry
+      def default
+        @default ||= new.tap(&:register_all)
       end
 
-      # @param rule [Class<Rule>]
-      # @param id [String] defaults to the rule's own id
-      # @return [Class<Rule>]
-      # @raise [ConfigurationError] if the rule has no id or the id is taken by another class
-      def register(rule, id = rule.rule_id)
-        raise ConfigurationError, "#{rule} has no rule id; define it under Rules::<Department>" unless id
-
-        existing = registry[id]
-        raise ConfigurationError, "rule id #{id} is taken by #{existing}" if existing && existing != rule
-
-        registry[id] = rule
-      end
-
-      # Registers every concrete rule class found under +namespace+.
-      # @param namespace [Module]
-      # @return [void]
-      def register_all(namespace = Rules)
-        namespace.constants.sort.each do |name|
-          constant = namespace.const_get(name)
-          if constant.is_a?(Class)
-            register(constant) if constant < Rule && !constant.abstract?
-          elsif constant.is_a?(Module) && constant.name&.start_with?(namespace.name)
-            register_all(constant)
-          end
-        end
-      end
-
-      # Requires rule files and registers what they define.
-      # @param patterns [Array<String>] files or glob patterns
-      # @return [Array<String>] the files required
-      # @raise [ConfigurationError] if a pattern matches nothing
-      def load(*patterns)
-        files = patterns.flat_map do |pattern|
-          matches = Dir[File.expand_path(pattern)]
-          raise ConfigurationError, "no rule files match #{pattern}" if matches.empty?
-
-          matches
-        end
-        files.each { |file| require file }
-        register_all
-        files
-      end
-
-      # @return [Array<Class<Rule>>] every registered rule, sorted by id
+      # @return [Array<Class<Rule>>] {#all} of {.default}
       def all
-        registry.values.sort_by(&:rule_id)
+        default.all
       end
 
-      # @param id [String] full id ("ActiveRecord/UpdateAttributes") or the part after the slash
-      # @return [Class<Rule>]
+      # @param id [String]
+      # @return [Class<Rule>] {#find} in {.default}
       # @raise [UnknownRuleError] if no rule matches
       def find(id)
-        registry[id] ||
-          registry.values.find { |r| r.rule_id.split("/").last == id } ||
-          raise(UnknownRuleError, "unknown rule: #{id}")
+        default.find(id)
       end
+
+      # Registers a rule in {.default}.
+      # @param rule [Class<Rule>]
+      # @param id [String]
+      # @return [Class<Rule>]
+      # @raise [ConfigurationError] (see {#register})
+      def register(rule, id = rule.rule_id)
+        default.register(rule, id)
+      end
+
+      # Loads rule files into {.default}.
+      # @param patterns [Array<String>]
+      # @return [Array<String>] the files required
+      # @raise [ConfigurationError] (see {#load})
+      def load(*patterns)
+        default.load(*patterns)
+      end
+
+      # @param base [Class<Rule>]
+      # @return [Array<Class<Rule>>] every class that inherits from +base+
+      def rule_classes(base = Rule)
+        base.subclasses.flat_map { |subclass| [subclass, *rule_classes(subclass)] }
+      end
+    end
+
+    # @param rules [Hash{String => Class<Rule>}] rules by id
+    def initialize(rules = {})
+      @rules = rules.dup
+    end
+
+    # Copies keep their own rule table.
+    # @param source [Registry]
+    # @return [void]
+    def initialize_copy(source)
+      super
+      @rules = @rules.dup
+    end
+
+    # @param rule [Class<Rule>]
+    # @param id [String] defaults to the rule's own id
+    # @return [Class<Rule>]
+    # @raise [ConfigurationError] if the rule has no id or the id is taken by another class
+    def register(rule, id = rule.rule_id)
+      raise ConfigurationError, "#{rule} has no rule id; define it under Rules::<Department>" unless id
+
+      existing = @rules[id]
+      raise ConfigurationError, "rule id #{id} is taken by #{existing}" if existing && existing != rule
+
+      @rules[id] = rule
+    end
+
+    # Registers every concrete rule class found under +namespace+.
+    # @param namespace [Module]
+    # @return [void]
+    def register_all(namespace = Rules)
+      namespace.constants.sort.each do |name|
+        constant = namespace.const_get(name)
+        if constant.is_a?(Class)
+          register(constant) if constant < Rule && !constant.abstract?
+        elsif constant.is_a?(Module) && constant.name&.start_with?(namespace.name)
+          register_all(constant)
+        end
+      end
+    end
+
+    # Requires rule files and registers the concrete rules with ids that
+    # they define.
+    # @param patterns [Array<String>] files or glob patterns
+    # @return [Array<String>] the files required
+    # @raise [ConfigurationError] if a pattern matches nothing
+    def load(*patterns)
+      files = patterns.flat_map do |pattern|
+        matches = Dir[File.expand_path(pattern)]
+        raise ConfigurationError, "no rule files match #{pattern}" if matches.empty?
+
+        matches
+      end
+      files.each { |file| require file }
+      sources = files.to_set { |file| File.realpath(file) }
+      Registry.rule_classes.each { |rule| register(rule) if defined_in?(rule, sources) }
+      files
+    end
+
+    # @return [Array<Class<Rule>>] every registered rule, sorted by id
+    def all
+      @rules.values.sort_by(&:rule_id)
+    end
+
+    # @param id [String] full rule id
+    # @return [Class<Rule>, nil] the rule registered under exactly that id
+    def [](id)
+      @rules[id]
+    end
+
+    # @param id [String] full id ("ActiveRecord/UpdateAttributes") or the part after the slash
+    # @return [Class<Rule>]
+    # @raise [UnknownRuleError] if no rule matches
+    def find(id)
+      @rules[id] ||
+        @rules.values.find { |r| r.rule_id.split("/").last == id } ||
+        raise(UnknownRuleError, "unknown rule: #{id}")
+    end
+
+    private
+
+    def defined_in?(rule, sources)
+      return false if rule.abstract? || rule.name.nil? || rule.rule_id.nil?
+
+      file, = Object.const_source_location(rule.name)
+      # The file of a rule loaded earlier may be gone by now.
+      !file.nil? && File.exist?(file) && sources.include?(File.realpath(file))
     end
   end
 
-  # Load all rule files
-  Dir[Registry::BUILTIN_GLOB].each do |file|
-    require file
-  end
-
-  # Auto-register all rules
-  Registry.register_all
+  Dir[Registry::BUILTIN_GLOB].each { |file| require file }
 end

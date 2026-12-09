@@ -39,7 +39,8 @@ module DurableRubyUpgradeHelper
   # (Rules::ActiveRecord, Rules::ActionController, ...).
   module Rules; end
 
-  # Registers a rule defined outside the Rules namespace (e.g. in a plugin gem).
+  # Registers a rule defined outside the Rules namespace (e.g. in a plugin
+  # gem) in {Registry.default}, so every later run sees it.
   #
   # @param rule [Class<Rule>]
   # @param id [String] defaults to the rule's id
@@ -48,7 +49,8 @@ module DurableRubyUpgradeHelper
     Registry.register(rule, id)
   end
 
-  # Requires rule files (paths or globs) and registers the rules they define.
+  # Requires rule files (paths or globs) and registers the rules they define
+  # in {Registry.default}, so every later run sees them.
   #
   # @param patterns [Array<String>]
   # @return [Array<String>] files loaded

@@ -80,20 +80,20 @@ class VersionsTest < Minitest::Test
       deprecated "4.0"
       summary "x"
     end
-    Registry.register(gem_rule)
+    registry = Registry.default.dup
+    registry.register(gem_rule)
     Dir.mktmpdir do |dir|
       File.write("#{dir}/Gemfile.lock", "GEM\n  specs:\n    rails (7.1.0)\n")
-      ids = Runner.new(paths: [], root: dir, config: Config.new).rules.map(&:rule_id)
+      ids = Runner.new(paths: [], root: dir, config: Config.new, registry: registry).rules.map(&:rule_id)
       refute_includes ids, "Devise/Example"
       assert_includes ids, "Ruby/FileExists"
       assert_includes ids, "ActionController/FilterToAction"
       File.write("#{dir}/Gemfile.lock", "GEM\n  specs:\n    devise (4.9.3)\n")
-      ids = Runner.new(paths: [], root: dir, config: Config.new).rules.map(&:rule_id)
+      ids = Runner.new(paths: [], root: dir, config: Config.new, registry: registry).rules.map(&:rule_id)
       assert_includes ids, "Devise/Example"
       refute_includes ids, "ActionController/FilterToAction"
     end
-  ensure
-    Registry.registry.delete("Devise/Example")
+    assert_nil Registry.default["Devise/Example"]
   end
 
   def test_config_takes_version_mappings

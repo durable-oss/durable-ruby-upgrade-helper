@@ -24,17 +24,20 @@ module DurableRubyUpgradeHelper
     # @param unsafe [Boolean] also apply fixes that may change behavior
     # @param write [Boolean] write fixed files to disk (false for --diff)
     # @param config [Config, nil] defaults to the root's .ruby-upgrade-helper.yml
+    # @param registry [Registry, nil] rules to choose from; defaults to {Registry.default}
     # @param selection [Hash] options for {Selection#initialize}: +target+,
     #   +from+, +only+, +except+, +modernize+, +phases+. The config's
     #   target, from, and modernize fill in what these leave open.
     # @raise [ConfigurationError] for bad config or unknown rules
-    def initialize(paths: ["."], root: Dir.pwd, fix: false, unsafe: false, write: true, config: nil, **selection)
+    def initialize(paths: ["."], root: Dir.pwd, fix: false, unsafe: false, write: true, config: nil, registry: nil,
+                   **selection)
       @paths = paths
       @root = File.expand_path(root)
       @fix = fix
       @unsafe = unsafe
       @write = write
-      @config = config || Config.load(root: @root)
+      @registry = registry || Registry.default
+      @config = config || Config.load(root: @root, registry: @registry)
       @selection = Selection.new(**selection).under(@config)
       @current = Versions.detect(@root)
       @lockfile = File.file?(File.join(@root, "Gemfile.lock"))
@@ -75,8 +78,8 @@ module DurableRubyUpgradeHelper
     private
 
     def select_rules
-      selected = @selection.only.empty? ? Registry.all : @selection.only.map { |id| Registry.find(id) }
-      selected -= @selection.except.map { |id| Registry.find(id) }
+      selected = @selection.only.empty? ? @registry.all : @selection.only.map { |id| @registry.find(id) }
+      selected -= @selection.except.map { |id| @registry.find(id) }
       if @selection.only.empty?
         selected = selected.select { |rule| @config.enabled?(rule) && uses_subject?(rule.subject) }
         selected = selected.reject(&:modernization?) unless @selection.modernize?

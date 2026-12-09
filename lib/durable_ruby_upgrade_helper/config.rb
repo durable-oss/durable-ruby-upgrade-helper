@@ -52,10 +52,13 @@ module DurableRubyUpgradeHelper
     # @param root [String]
     # @param path [String, nil] explicit config file
     # @param trust [Boolean] allow +require:+ to load Ruby files
+    # @param registry [Registry] where +require:+ rules are registered and
+    #   +rules:+ names are looked up. Pass a copy of {Registry.default} (and
+    #   give the same copy to the {Runner}) to keep loaded rules to one run.
     # @return [Config]
     # @raise [ConfigurationError] if the file is unreadable or malformed, or
     #   has a +require:+ list and +trust+ is false
-    def self.load(root:, path: nil, trust: false)
+    def self.load(root:, path: nil, trust: false, registry: Registry.default)
       path ||= File.join(root, FILE_NAME)
       return new unless File.exist?(path)
 
@@ -64,9 +67,9 @@ module DurableRubyUpgradeHelper
       unless requires.empty?
         raise ConfigurationError, untrusted_message(path) unless trust
 
-        Registry.load(*requires)
+        registry.load(*requires)
       end
-      new(data, root)
+      new(data, root, registry)
     end
 
     # @param path [String]
@@ -101,15 +104,16 @@ module DurableRubyUpgradeHelper
     #
     # @param data [Hash] parsed configuration
     # @param root [String] directory +require+ globs are relative to
+    # @param registry [Registry] where +rules:+ names are looked up
     # @raise [UnknownRuleError] if +rules+ names an unknown rule
-    def initialize(data = {}, root = Dir.pwd)
+    def initialize(data = {}, root = Dir.pwd, registry = Registry.default)
       @requires = self.class.require_globs(data, root)
       @target = Versions.parse(data["target"], what: "target")
       @modernize = data["modernize"] == true
       @from = Versions.parse(data["from"], what: "from")
       @exclude = DEFAULT_EXCLUDE + Array(data["exclude"])
       @rule_settings = (data["rules"] || {}).to_h do |id, settings|
-        [Registry.find(id.to_s).rule_id, settings || {}]
+        [registry.find(id.to_s).rule_id, settings || {}]
       end
     end
 

@@ -37,14 +37,17 @@ module DurableRubyUpgradeHelper
 
       paths = ["."] if paths.empty?
       root = @options[:root] || (paths.size == 1 && File.directory?(paths.first) ? paths.first : Dir.pwd)
-      config = Config.load(root: File.expand_path(root), path: @options[:config], trust: @options[:trust_config])
-      Registry.load(*@options[:requires]) if @options[:requires]
-      return list_rules(config, root) if @options[:list]
-
+      # Rules loaded for this run go into a copy, not the process-wide registry.
+      registry = Registry.default.dup
+      registry.load(*@options[:requires]) if @options[:requires]
+      config = Config.load(root: File.expand_path(root), path: @options[:config], trust: @options[:trust_config],
+                           registry: registry)
       runner = Runner.new(
-        paths: paths, root: root, config: config,
+        paths: paths, root: root, config: config, registry: registry,
         fix: @options[:fix], unsafe: @options[:unsafe], write: !@options[:diff], **selection
       )
+      return list_rules(runner.rules) if @options[:list]
+
       report = runner.run
       output(report)
       report.clean? ? EXIT_CLEAN : EXIT_OFFENSES
@@ -88,9 +91,7 @@ module DurableRubyUpgradeHelper
       selected.empty? || selected.size == Lifecycle::PHASES.size ? Lifecycle::PHASES : selected
     end
 
-    def list_rules(config, root)
-      rules = Runner.new(paths: [], root: root, config: config, target: @options[:target], modernize: @options[:modernize],
-                         only: @options[:only], except: @options[:except]).rules
+    def list_rules(rules)
       width = rules.map { |r| r.rule_id.size }.max.to_i
       RulesDoc.groups(rules).each do |(subject, version), group|
         @out.puts "#{Versions.label(subject)} #{version}"

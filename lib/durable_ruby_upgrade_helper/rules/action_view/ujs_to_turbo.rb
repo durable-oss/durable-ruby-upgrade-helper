@@ -24,6 +24,9 @@ module DurableRubyUpgradeHelper
             rename_data_key(hash, "confirm", "turbo_confirm")
             rename_attribute(hash, "data-method", "data-turbo-method")
             rename_attribute(hash, "data-confirm", "data-turbo-confirm")
+          elsif node.name == :button_to
+            button_confirm(hash)
+            rename_data_key(hash, "disable_with", "turbo_submits_with")
           elsif SUBMIT_HELPERS.include?(node.name)
             rename_data_key(hash, "disable_with", "turbo_submits_with")
             rename_attribute(hash, "data-disable-with", "data-turbo-submits-with")
@@ -49,6 +52,28 @@ module DurableRubyUpgradeHelper
           add_offense(pair, message: "Under Turbo, `method:` on links needs `data: { turbo_method: ... }` " \
                                      "(rails-ujs is not loaded by default since Rails 7.0).") do |c|
             move_into_data(c, hash, [[pair, "turbo_method"]])
+          end
+        end
+
+        # button_to renders a form, and Turbo reads data-turbo-confirm from the
+        # form, not the button: data: { confirm: } becomes form: { data: { turbo_confirm: } }.
+        # An existing form: option is left for a person to merge.
+        def button_confirm(hash)
+          data = find_pair(hash, "data")
+          pair = data && data.value.is_a?(Prism::HashNode) && find_pair(data.value, "confirm")
+          return unless pair
+
+          add_offense(pair.key, message: "Under Turbo, `button_to` takes `form: { data: { turbo_confirm: ... } }`; " \
+                                         "the confirmation belongs on the form, not the button.") do |c|
+            next if find_pair(hash, "form")
+
+            form = "form: { data: { turbo_confirm: #{pair.value.slice} } }"
+            if data.value.elements.size == 1
+              c.replace(data, form)
+            else
+              remove_list_element(c, data.value.elements, pair)
+              c.insert_after(hash.elements.last, ", #{form}")
+            end
           end
         end
 

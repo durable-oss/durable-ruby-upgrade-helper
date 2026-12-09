@@ -78,6 +78,15 @@ class SynvertParityTest < Minitest::Test
                "f.submit \"Save\", data: { turbo_submits_with: \"...\" }\n", unsafe: true
   end
 
+  def test_ujs_to_turbo_button_to_confirm_goes_on_the_form
+    assert_fix "UjsToTurbo", "button_to \"Delete\", c, method: :delete, data: { confirm: \"Sure?\" }\n",
+               "button_to \"Delete\", c, method: :delete, form: { data: { turbo_confirm: \"Sure?\" } }\n", unsafe: true
+    assert_fix "UjsToTurbo", "button_to \"Go\", c, data: { confirm: \"Sure?\", disable_with: \"...\" }, class: \"b\"\n",
+               "button_to \"Go\", c, data: { turbo_submits_with: \"...\" }, class: \"b\", " \
+               "form: { data: { turbo_confirm: \"Sure?\" } }\n", unsafe: true
+    assert_no_fix "UjsToTurbo", "button_to \"Go\", c, data: { confirm: \"Sure?\" }, form: { id: \"f\" }\n"
+  end
+
   def test_association_options_hash
     assert_fix "AssociationOptionsHash", "has_many :comments, { dependent: :destroy }\n",
                "has_many :comments, dependent: :destroy\n"

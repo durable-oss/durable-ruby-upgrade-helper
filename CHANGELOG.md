@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- UjsToTurbo moves `button_to`'s `data: { confirm: }` to
+  `form: { data: { turbo_confirm: } }`, where Turbo reads it.
 - DeliverNow no longer claims Rails 5.0 removed mailer `deliver`: the call
   still sends, through `Mail::Message#deliver`, but skips the mailer's
   `rescue_from` handlers. It is reported as a 4.2 deprecation that says so.

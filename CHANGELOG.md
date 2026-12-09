@@ -13,6 +13,7 @@
   `corrected_source:`. `Report.new` takes `versions:` (a
   `Report::VersionContext`) in place of `current:`, `target:`, `from:`, and
   `at:`. Rules that call `add_offense` need no change.
+- Tested on Ruby 4.0, and on Ruby head without failing the build.
 - Security: `--fix` no longer writes through symbolic links found while
   walking a directory. A link inside the project that pointed outside it got
   its target rewritten. Links inside scanned directories are now skipped;

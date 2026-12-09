@@ -55,8 +55,9 @@ module DurableRubyUpgradeHelper
       raise ConfigurationError, "no such file or directory: #{missing.join(", ")}" unless missing.empty?
 
       results = each_file.map { |path, relative| process(path, relative) }
-      Report.new(files: results, rules: rules, current: @current, at: evaluated_versions,
-                 target: @selection.target, from: @selection.from, fix: @fix)
+      versions = Report::VersionContext.new(current: @current, target: @selection.target, from: @selection.from,
+                                            at: evaluated_versions)
+      Report.new(files: results, rules: rules, versions: versions, fix: @fix)
     end
 
     # The versions phases are judged against, by subject: the target when
@@ -131,7 +132,7 @@ module DurableRubyUpgradeHelper
 
       inspect_source(source, path: path, relative_path: relative)
     rescue RuleError => e
-      FileResult.new(path: path, original_source: source, error: "#{e.message}; skipped", rule_error: e)
+      FileResult.new(path: path, original_source: source, rule_error: e)
     end
 
     # Parses, inspects, and (when fixing) corrects one source string in memory.
@@ -167,9 +168,9 @@ module DurableRubyUpgradeHelper
         current_offenses = @inspector.inspect_file(parsed)
       end
 
-      FileResult.new(path: file.path, offenses: offenses, remaining: current_offenses,
-                     corrected: corrected_offenses(offenses, current_offenses),
-                     original_source: file.source, corrected_source: current, error: error)
+      fixes = FileResult::Fixes.new(remaining: current_offenses, corrected: corrected_offenses(offenses, current_offenses),
+                                    corrected_source: current)
+      FileResult.new(path: file.path, offenses: offenses, original_source: file.source, fixes: fixes, error: error)
     end
 
     # An original offense counts as corrected when it was fixable and nothing

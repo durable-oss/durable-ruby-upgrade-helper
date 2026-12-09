@@ -84,28 +84,38 @@ module DurableRubyUpgradeHelper
 
       def summary(report)
         line = "#{plural(report.files.size, "file")} inspected, #{plural(report.offense_count, "offense")} found"
-        counts = report.phase_counts
-        unless counts.empty?
-          parts = PHASE_LABELS.filter_map do |key, (label, _)|
-            next unless counts[key]
-
-            key == :upcoming ? "#{counts[key]} upcoming" : plural(counts[key], label)
-          end
-          line << " (#{parts.join(", ")})"
-        end
-        if report.fixing?
-          verb = @written ? "corrected" : "fixable"
-          line << ", #{report.corrected_count} #{verb}, #{report.remaining_count} remaining"
-          changed = plural(report.changed_files.size, "file")
-          line << (@written ? "; #{changed} changed" : "; #{changed} would change (nothing written)")
-        else
-          safe = report.offenses.count { |o| o.correctable? && o.safe? }
-          unsafe = report.offenses.count { |o| o.correctable? && !o.safe? }
-          line << ", #{safe} fixable with --fix" if safe.positive?
-          line << ", #{unsafe} more with --fix-unsafe" if unsafe.positive?
-        end
+        breakdown = phase_breakdown(report.phase_counts)
+        line << " (#{breakdown})" unless breakdown.empty?
+        line << (report.fixing? ? fix_summary(report) : fixable_summary(report.offenses))
         line << ", #{plural(report.errors.size, "file")} with errors" unless report.errors.empty?
         line
+      end
+
+      # "2 removals, 1 deprecation"
+      def phase_breakdown(counts)
+        PHASE_LABELS.filter_map do |key, (label, _)|
+          next unless counts[key]
+
+          key == :upcoming ? "#{counts[key]} upcoming" : plural(counts[key], label)
+        end.join(", ")
+      end
+
+      # What a fixing run did, or would do under --diff.
+      def fix_summary(report)
+        verb = @written ? "corrected" : "fixable"
+        changed = plural(report.changed_files.size, "file")
+        ", #{report.corrected_count} #{verb}, #{report.remaining_count} remaining" +
+          (@written ? "; #{changed} changed" : "; #{changed} would change (nothing written)")
+      end
+
+      # What a scan could fix, and with which flag.
+      def fixable_summary(offenses)
+        safe = offenses.count { |o| o.correctable? && o.safe? }
+        unsafe = offenses.count { |o| o.correctable? && !o.safe? }
+        text = +""
+        text << ", #{safe} fixable with --fix" if safe.positive?
+        text << ", #{unsafe} more with --fix-unsafe" if unsafe.positive?
+        text
       end
 
       def plural(count, word)

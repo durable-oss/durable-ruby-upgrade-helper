@@ -290,10 +290,10 @@ class CLITest < Minitest::Test
     tty = StringIO.new
     def tty.tty? = true
     with_env("NO_COLOR" => "1") do
-      refute DurableRubyUpgradeHelper::CLI.new(out: tty).instance_variable_get(:@options)[:color]
+      refute DurableRubyUpgradeHelper::CLI.new(out: tty).instance_variable_get(:@options).parse([]).first.color
     end
     with_env("NO_COLOR" => nil) do
-      assert DurableRubyUpgradeHelper::CLI.new(out: tty).instance_variable_get(:@options)[:color]
+      assert DurableRubyUpgradeHelper::CLI.new(out: tty).instance_variable_get(:@options).parse([]).first.color
     end
   end
 

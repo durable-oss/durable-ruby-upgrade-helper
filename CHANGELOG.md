@@ -1,6 +1,14 @@
 # Changelog
 
 ## [Unreleased]
+- Breaking (Ruby API): `Offense.new` takes `location:` (an
+  `Offense::Location`) and `lifecycle:` in place of `path:`, `line:`,
+  `column:`, `length:`, `snippet:`, `source_line:`, `deprecated_in:`, and
+  `removed_in:`; the readers are unchanged. `FileResult.new` takes `fixes:`
+  (a `FileResult::Fixes`) in place of `remaining:`, `corrected:`, and
+  `corrected_source:`. `Report.new` takes `versions:` (a
+  `Report::VersionContext`) in place of `current:`, `target:`, `from:`, and
+  `at:`. Rules that call `add_offense` need no change.
 - Security: `--fix` no longer writes through symbolic links found while
   walking a directory. A link inside the project that pointed outside it got
   its target rewritten. Links inside scanned directories are now skipped;

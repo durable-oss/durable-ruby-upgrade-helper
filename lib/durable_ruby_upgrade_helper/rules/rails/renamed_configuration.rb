@@ -20,42 +20,51 @@ module DurableRubyUpgradeHelper
         summary "Rename configuration settings that Rails renamed."
         autocorrect :safe
 
+        # A setting renamed in place: the message, the Rails versions that
+        # deprecated and removed it, and the new name for the call's message.
+        Rename = Struct.new(:message, :deprecated_in, :removed_in, :new_name)
+
         # @param node [Prism::CallNode]
         # @return [void]
         def on_call(node)
-          if config_call?(node, "serve_static_assets=")
-            add_offense(node, message: "`config.serve_static_assets` was renamed in Rails 4.2 and removed in 5.1; " \
-                                       "use `config.public_file_server.enabled`.", deprecated_in: "4.2", removed_in: "5.0") do |c|
-              c.replace(node.message_loc, "public_file_server.enabled")
+          if (rename = simple_rename(node))
+            add_offense(node, message: rename.message, deprecated_in: rename.deprecated_in,
+                              removed_in: rename.removed_in) do |c|
+              c.replace(node.message_loc, rename.new_name)
             end
-          elsif node.name == :page_cache_extension= && constant_name(node.receiver) == "ActionController::Base"
-            add_offense(node, message: "`page_cache_extension` was renamed `default_static_extension` in Rails 4.0.",
-                              deprecated_in: "4.0", removed_in: "4.1") do |c|
-              c.replace(node.message_loc, "default_static_extension")
-            end
-          elsif config_call?(node, "serve_static_files=")
-            add_offense(node, message: "`config.serve_static_files` was removed in Rails 5.1; " \
-                                       "use `config.public_file_server.enabled`.", deprecated_in: "5.0", removed_in: "5.1") do |c|
-              c.replace(node.message_loc, "public_file_server.enabled")
-            end
-          elsif setting?(node, "active_record", "error_on_ignored_order_or_limit=")
-            add_offense(node, message: "`error_on_ignored_order_or_limit` was removed in Rails 5.2; " \
-                                       "use `error_on_ignored_order`.", deprecated_in: "5.1", removed_in: "5.2") do |c|
-              c.replace(node.message_loc, "error_on_ignored_order")
-            end
-          elsif setting?(node, "active_record", "partial_writes=") && arguments(node).size == 1
-            partial_writes(node)
-          elsif config_call?(node, "static_cache_control=") && arguments(node).size == 1
-            value = arguments(node).first
-            add_offense(node, message: "`config.static_cache_control` was removed in Rails 5.1; " \
-                                       "use `config.public_file_server.headers`.", deprecated_in: "5.0", removed_in: "5.1") do |c|
-              c.replace(node.message_loc, "public_file_server.headers")
-              c.replace(value, "{ \"Cache-Control\" => #{value.slice} }")
-            end
+          elsif arguments(node).size == 1
+            partial_writes(node) if setting?(node, "active_record", "partial_writes=")
+            static_cache_control(node) if config_call?(node, "static_cache_control=")
           end
         end
 
         private
+
+        def simple_rename(node)
+          if config_call?(node, "serve_static_assets=")
+            Rename.new("`config.serve_static_assets` was renamed in Rails 4.2 and removed in 5.1; " \
+                       "use `config.public_file_server.enabled`.", "4.2", "5.0", "public_file_server.enabled")
+          elsif node.name == :page_cache_extension= && constant_name(node.receiver) == "ActionController::Base"
+            Rename.new("`page_cache_extension` was renamed `default_static_extension` in Rails 4.0.", "4.0", "4.1",
+                       "default_static_extension")
+          elsif config_call?(node, "serve_static_files=")
+            Rename.new("`config.serve_static_files` was removed in Rails 5.1; use `config.public_file_server.enabled`.",
+                       "5.0", "5.1", "public_file_server.enabled")
+          elsif setting?(node, "active_record", "error_on_ignored_order_or_limit=")
+            Rename.new("`error_on_ignored_order_or_limit` was removed in Rails 5.2; use `error_on_ignored_order`.",
+                       "5.1", "5.2", "error_on_ignored_order")
+          end
+        end
+
+        # The value moves into a Cache-Control header hash.
+        def static_cache_control(node)
+          value = arguments(node).first
+          add_offense(node, message: "`config.static_cache_control` was removed in Rails 5.1; " \
+                                     "use `config.public_file_server.headers`.", deprecated_in: "5.0", removed_in: "5.1") do |c|
+            c.replace(node.message_loc, "public_file_server.headers")
+            c.replace(value, "{ \"Cache-Control\" => #{value.slice} }")
+          end
+        end
 
         # config.active_record.x = v, or ActiveRecord::Base.x = v
         def setting?(node, framework, name)

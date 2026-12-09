@@ -40,30 +40,40 @@ module DurableRubyUpgradeHelper
       ops
     end
 
+    # Edit script for the differing middle of two texts, from their longest
+    # common subsequence; indices are shifted by +offset+.
     def middle(a, b, offset)
+      lengths = lcs_lengths(a, b)
+      ops = []
+      i = j = 0
+      while i < a.size || j < b.size
+        op = next_operation(a, b, i, j, lengths)
+        ops << [op, offset + i, offset + j, op == :add ? b[j] : a[i]]
+        i += 1 unless op == :add
+        j += 1 unless op == :del
+      end
+      ops
+    end
+
+    # lengths[i][j] is the length of the longest common subsequence of a[i..] and b[j..].
+    def lcs_lengths(a, b)
       lengths = Array.new(a.size + 1) { Array.new(b.size + 1, 0) }
       (a.size - 1).downto(0) do |i|
         (b.size - 1).downto(0) do |j|
           lengths[i][j] = a[i] == b[j] ? lengths[i + 1][j + 1] + 1 : [lengths[i + 1][j], lengths[i][j + 1]].max
         end
       end
+      lengths
+    end
 
-      ops = []
-      i = j = 0
-      while i < a.size || j < b.size
-        if i < a.size && j < b.size && a[i] == b[j]
-          ops << [:eq, offset + i, offset + j, a[i]]
-          i += 1
-          j += 1
-        elsif i < a.size && (j >= b.size || lengths[i + 1][j] >= lengths[i][j + 1])
-          ops << [:del, offset + i, offset + j, a[i]]
-          i += 1
-        else
-          ops << [:add, offset + i, offset + j, b[j]]
-          j += 1
-        end
+    # The next step of the edit script at a[old_pos] and b[new_pos]: :eq, :del, or :add.
+    def next_operation(a, b, old_pos, new_pos, lengths)
+      old_left = old_pos < a.size
+      new_left = new_pos < b.size
+      if old_left && new_left && a[old_pos] == b[new_pos] then :eq
+      elsif old_left && (!new_left || lengths[old_pos + 1][new_pos] >= lengths[old_pos][new_pos + 1]) then :del
+      else :add
       end
-      ops
     end
 
     def build_hunks(ops)
@@ -97,6 +107,6 @@ module DurableRubyUpgradeHelper
       out
     end
 
-    private_class_method :operations, :middle, :build_hunks, :render_hunk
+    private_class_method :operations, :middle, :lcs_lengths, :next_operation, :build_hunks, :render_hunk
   end
 end

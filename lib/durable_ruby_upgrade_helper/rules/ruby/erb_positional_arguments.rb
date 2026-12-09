@@ -27,13 +27,21 @@ module DurableRubyUpgradeHelper
 
           add_offense(node.message_loc, message: "`ERB.new` takes `trim_mode:` and `eoutvar:` as keywords; " \
                                                  "the positional forms warn since Ruby 3.1.") do |c|
-            keywords = extra.each_with_index.filter_map do |arg, i|
-              "#{KEYWORDS[i]}: #{arg.slice}" if KEYWORDS[i] && !arg.is_a?(Prism::NilNode)
-            end
             all = arguments(node)
-            text = [args.first, *keywords, *all.drop(args.size)].map { |a| a.is_a?(String) ? a : a.slice }
-            c.replace(all.first.location.start_offset...all.last.location.end_offset, text.join(", "))
+            c.replace(all.first.location.start_offset...all.last.location.end_offset, keyword_form(all, args))
           end
+        end
+
+        private
+
+        # The argument list with the positional options after the template (safe_level,
+        # trim_mode, eoutvar) as keywords, safe_level and nils dropped, then any
+        # original keywords.
+        def keyword_form(all, positional)
+          keywords = positional.drop(1).each_with_index.filter_map do |arg, i|
+            "#{KEYWORDS[i]}: #{arg.slice}" if KEYWORDS[i] && !arg.is_a?(Prism::NilNode)
+          end
+          [positional.first.slice, *keywords, *all.drop(positional.size).map(&:slice)].join(", ")
         end
       end
     end

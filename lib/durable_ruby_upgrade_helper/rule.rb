@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require_relative "rule/node_queries"
+require_relative "rule/edits"
+
 module DurableRubyUpgradeHelper
   # Base class for upgrade rules. One class holds everything about one
   # outdated pattern:
@@ -41,6 +44,9 @@ module DurableRubyUpgradeHelper
   #     end
   #   end
   class Rule
+    include NodeQueries
+    include Edits
+
     DEFAULT_FILES = ["**/*.rb", "**/*.rake", "**/*.ru", "**/Gemfile", "**/*.gemfile", "**/Rakefile", "**/*.erb"].freeze
     PATTERN_FLAGS = File::FNM_PATHNAME | File::FNM_EXTGLOB | File::FNM_DOTMATCH
 
@@ -251,161 +257,30 @@ module DurableRubyUpgradeHelper
         correction = nil if correction.empty?
       end
 
-      first_line = location.slice.lines.first.to_s.chomp.force_encoding(file.source.encoding)
-      offense = Offense.new(
-        rule: self.class, path: file.path,
-        line: location.start_line, column: location.start_column + 1,
-        length: [first_line.length, 1].max, message: message,
-        snippet: location.slice, source_line: file.line(location.start_line),
-        correction: correction,
-        deprecated_in: deprecated_in || self.class.deprecated_in,
-        removed_in: deprecated_in ? removed_in : (removed_in || self.class.removed_in),
-        safe: safe
-      )
+      offense = Offense.new(rule: self.class, location: offense_location(location), message: message,
+                            lifecycle: offense_lifecycle(deprecated_in, removed_in), correction: correction,
+                            safe: safe)
       @offenses << offense
       offense
     end
 
     private
 
-    # Positional and keyword arguments of a call, in source order.
-    def arguments(node)
-      node.arguments&.arguments || []
+    def offense_location(location)
+      first_line = location.slice.lines.first.to_s.chomp.force_encoding(file.source.encoding)
+      Offense::Location.new(path: file.path, line: location.start_line, column: location.start_column + 1,
+                            length: [first_line.length, 1].max, snippet: location.slice,
+                            source_line: file.line(location.start_line))
     end
 
-    # The trailing keyword hash (+foo(a, b: 1)+) of a call, if any.
-    def keyword_hash(node)
-      last = arguments(node).last
-      last if last.is_a?(Prism::KeywordHashNode)
-    end
+    # A per-offense deprecation version replaces the rule's removal version
+    # too: a rule covering several settings removes each in its own release.
+    def offense_lifecycle(deprecated_in, removed_in)
+      return self.class.lifecycle if deprecated_in.nil? && removed_in.nil?
 
-    # Arguments that are not part of the trailing keyword hash.
-    def positional_arguments(node)
-      args = arguments(node)
-      args.last.is_a?(Prism::KeywordHashNode) ? args[0..-2] : args
-    end
-
-    # Symbol or string key of a hash pair as a String, or nil.
-    def key_name(assoc)
-      return unless assoc.is_a?(Prism::AssocNode)
-
-      key = assoc.key
-      key.unescaped if key.is_a?(Prism::SymbolNode) || key.is_a?(Prism::StringNode)
-    end
-
-    # Hash pairs of a keyword hash or hash literal.
-    def pairs(hash)
-      return [] unless hash.is_a?(Prism::KeywordHashNode) || hash.is_a?(Prism::HashNode)
-
-      hash.elements.grep(Prism::AssocNode)
-    end
-
-    def find_pair(hash, name)
-      pairs(hash).find { |pair| key_name(pair) == name }
-    end
-
-    # Rewrites a symbol key, keeping its style (+key:+, +:key =>+, +"key":+).
-    def rename_key(correction, assoc, new_name)
-      key = assoc.key
-      text = key.slice
-      replacement =
-        if text.start_with?(":") then ":#{new_name}"
-        elsif text.end_with?(":") then "#{new_name}:"
-        else new_name
-        end
-      correction.replace(key, replacement)
-    end
-
-    # Removes one element of a comma-separated list along with its separator.
-    def remove_list_element(correction, siblings, element)
-      index = siblings.index(element)
-      if index.positive?
-        correction.remove(siblings[index - 1].location.end_offset...element.location.end_offset)
-      elsif siblings.size > 1
-        correction.remove(element.location.start_offset...siblings[1].location.start_offset)
-      else
-        correction.remove(element)
-      end
-    end
-
-    # Removes several elements of one comma-separated list in a single edit set.
-    # Adjacent removals would otherwise produce overlapping edits.
-    def remove_list_elements(correction, siblings, elements)
-      return remove_list_element(correction, siblings, elements.first) if elements.size == 1
-
-      kept = siblings - elements
-      span = siblings.first.location.start_offset...siblings.last.location.end_offset
-      correction.replace(span, kept.map(&:slice).join(", "))
-    end
-
-    # Moves +moves+ ([[pair, new_key], ...]) from an options hash into its
-    # +data:+ hash, creating +data: { ... }+ when there is none.
-    # Returns false (and edits nothing) when +data:+ is not a hash literal.
-    def move_into_data(correction, hash, moves)
-      moved_text = moves.map { |pair, key| "#{key}: #{pair.value.slice}" }.join(", ")
-      data = find_pair(hash, "data")
-      moved = moves.map(&:first)
-
-      if data.nil?
-        if moved.size == 1
-          correction.replace(moved.first, "data: { #{moved_text} }")
-        else
-          kept = hash.elements - moved
-          span = hash.elements.first.location.start_offset...hash.elements.last.location.end_offset
-          correction.replace(span, [*kept.map(&:slice), "data: { #{moved_text} }"].join(", "))
-        end
-        return true
-      end
-      return false unless data.value.is_a?(Prism::HashNode)
-
-      remove_list_elements(correction, hash.elements, moved)
-      inner = data.value.elements
-      if inner.empty?
-        correction.replace(data.value, "{ #{moved_text} }")
-      else
-        correction.insert_before(inner.first, "#{moved_text}, ")
-      end
-      true
-    end
-
-    # The last argument when it is an options hash, braced or not.
-    def options_hash(node)
-      last = arguments(node).last
-      last if last.is_a?(Prism::KeywordHashNode) || last.is_a?(Prism::HashNode)
-    end
-
-    def symbol?(node, name = nil)
-      node.is_a?(Prism::SymbolNode) && (name.nil? || node.unescaped == name.to_s)
-    end
-
-    # "ActiveRecord::Base" for a constant read or path, else nil.
-    def constant_name(node)
-      case node
-      when Prism::ConstantReadNode then node.name.to_s
-      when Prism::ConstantPathNode then node.full_name.delete_prefix("::")
-      end
-    rescue Prism::ConstantPathNode::DynamicPartsInConstantPathError
-      nil
-    end
-
-    # Names along a receiver chain, outermost last:
-    # +Rails.application.config.x = 1+ gives ["Rails", "application", "config", "x="].
-    def call_chain(node)
-      names = []
-      current = node
-      while current.is_a?(Prism::CallNode)
-        names.unshift(current.name.to_s)
-        current = current.receiver
-      end
-      name = constant_name(current)
-      names.unshift(name) if name
-      names
-    end
-
-    # Whether +node+ is +config.<path...>+ (or +Rails.application.config.<path...>+).
-    def config_call?(node, *path)
-      chain = call_chain(node)
-      chain.last(path.size + 1) == ["config", *path]
+      removed_in ||= self.class.removed_in unless deprecated_in
+      Lifecycle.new(deprecated_in: deprecated_in || self.class.deprecated_in, removed_in: removed_in,
+                    subject: self.class.subject)
     end
 
     # Whether the nearest Gemfile.lock at or above the file, within the
@@ -415,13 +290,6 @@ module DurableRubyUpgradeHelper
     # @return [Boolean]
     def locked_gem?(name)
       file.locked_gem?(name)
-    end
-
-    # Text from the start of a call's message to the end of its arguments,
-    # i.e. the part to replace when rewriting +recv.foo(a)+ to +recv.bar(b)+.
-    def message_through_arguments(node)
-      last = node.closing_loc || node.arguments&.location || node.message_loc
-      node.message_loc.start_offset...last.end_offset
     end
   end
 end

@@ -18,20 +18,11 @@ module DurableRubyUpgradeHelper
         # @param node [Prism::CallNode]
         # @return [void]
         def on_call(node)
-          return unless VERBS.include?(node.name) && node.receiver.nil? && node.block.nil?
+          return unless request_helper?(node)
 
-          args = arguments(node)
-          return unless args.size.between?(2, 3)
-
-          path, params, session = args
-          return unless path.is_a?(Prism::SymbolNode) || path.is_a?(Prism::StringNode) ||
-                        path.is_a?(Prism::InterpolatedStringNode)
-          return unless params.is_a?(Prism::HashNode) || params.is_a?(Prism::KeywordHashNode)
-          return if session && !session.is_a?(Prism::HashNode) && !session.is_a?(Prism::KeywordHashNode)
-
-          keys = pairs(params).map { |p| key_name(p) }
-          return if session.nil? && keys.any? && (keys - NEW_STYLE_KEYS).empty?
-          return if session.nil? && params.is_a?(Prism::KeywordHashNode) && keys.intersect?(NEW_STYLE_KEYS - ["format"])
+          path, params, session = arguments(node)
+          return unless positional_form?(path, params, session)
+          return if session.nil? && keyword_style?(params)
 
           add_offense(node, message: "Positional request arguments were removed in Rails 5.1; " \
                                      "use `params:`#{" and `session:`" if session}.") do |c|
@@ -41,6 +32,34 @@ module DurableRubyUpgradeHelper
         end
 
         private
+
+        # +get :show, ...+ with two or three arguments and no receiver or block.
+        def request_helper?(node)
+          VERBS.include?(node.name) && node.receiver.nil? && node.block.nil? &&
+            arguments(node).size.between?(2, 3)
+        end
+
+        # A path, a params hash, and optionally a session hash.
+        def positional_form?(path, params, session)
+          path_like?(path) && hash_like?(params) && (session.nil? || hash_like?(session))
+        end
+
+        # +get :show, params: { id: 1 }+ already uses the keyword form: its
+        # hash holds only new-style keys, or (unbraced) any of them but format.
+        def keyword_style?(params)
+          keys = pairs(params).map { |p| key_name(p) }
+          return true if keys.any? && (keys - NEW_STYLE_KEYS).empty?
+
+          params.is_a?(Prism::KeywordHashNode) && keys.intersect?(NEW_STYLE_KEYS - ["format"])
+        end
+
+        def path_like?(node)
+          node.is_a?(Prism::SymbolNode) || node.is_a?(Prism::StringNode) || node.is_a?(Prism::InterpolatedStringNode)
+        end
+
+        def hash_like?(node)
+          node.is_a?(Prism::HashNode) || node.is_a?(Prism::KeywordHashNode)
+        end
 
         def wrap(correction, hash, key)
           if hash.is_a?(Prism::KeywordHashNode)

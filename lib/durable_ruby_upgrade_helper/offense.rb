@@ -1,64 +1,90 @@
 # frozen_string_literal: true
 
+require "forwardable"
+
 module DurableRubyUpgradeHelper
   # One occurrence of an outdated pattern.
   class Offense
+    extend Forwardable
+
+    # Where an offense is in its file, and the text found there.
+    class Location
+      # @return [String] path as given to the runner
+      attr_reader :path
+      # @return [Integer] 1-based line of the offense's start
+      attr_reader :line
+      # @return [Integer] 1-based column of the offense's start
+      attr_reader :column
+      # @return [Integer] number of characters to underline on the first line
+      attr_reader :length
+      # @return [String] the offending source, used to match offenses across passes
+      attr_reader :snippet
+      # @return [String] the full text of the offense's first line
+      attr_reader :source_line
+
+      # @param path [String]
+      # @param line [Integer]
+      # @param column [Integer]
+      # @param length [Integer]
+      # @param snippet [String]
+      # @param source_line [String]
+      def initialize(path:, line:, column:, length:, snippet:, source_line:)
+        @path = path
+        @line = line
+        @column = column
+        @length = length
+        @snippet = snippet
+        @source_line = source_line
+        freeze
+      end
+    end
+
     # @return [Class<Rule>] the rule that found it
     attr_reader :rule
-    # @return [String] path as given to the runner
-    attr_reader :path
-    # @return [Integer] 1-based line
-    attr_reader :line
-    # @return [Integer] 1-based column
-    attr_reader :column
-    # @return [Integer] number of characters to underline on the first line
-    attr_reader :length
+    # @return [Location]
+    attr_reader :location
     # @return [String]
     attr_reader :message
-    # @return [String] the offending source, used to match offenses across passes
-    attr_reader :snippet
-    # @return [String] the full text of the offense's first line
-    attr_reader :source_line
+    # @return [Lifecycle] when this pattern was deprecated and removed
+    attr_reader :lifecycle
     # @return [Correction, nil]
     attr_reader :correction
-    # @return [String] version (of {#subject}) that deprecated this pattern
-    attr_reader :deprecated_in
-    # @return [String, nil] version (of {#subject}) that removed it, if any
-    attr_reader :removed_in
+
+    # @!method path
+    #   @return [String] path as given to the runner
+    # @!method line
+    #   @return [Integer] 1-based line
+    # @!method column
+    #   @return [Integer] 1-based column
+    # @!method length
+    #   @return [Integer] number of characters to underline on the first line
+    # @!method snippet
+    #   @return [String] the offending source, used to match offenses across passes
+    # @!method source_line
+    #   @return [String] the full text of the offense's first line
+    def_delegators :location, :path, :line, :column, :length, :snippet, :source_line
+
+    # @!method subject
+    #   @return [String] what the versions are versions of: "ruby", "rails", or a gem name
+    # @!method deprecated_in
+    #   @return [String] version (of {#subject}) that deprecated this pattern
+    # @!method removed_in
+    #   @return [String, nil] version (of {#subject}) that removed it, if any
+    def_delegators :lifecycle, :subject, :deprecated_in, :removed_in
 
     # @param rule [Class<Rule>]
-    # @param path [String]
-    # @param line [Integer]
-    # @param column [Integer]
-    # @param length [Integer]
+    # @param location [Location]
     # @param message [String]
-    # @param snippet [String]
-    # @param source_line [String]
+    # @param lifecycle [Lifecycle, nil] defaults to the rule's
     # @param correction [Correction, nil]
-    def initialize(rule:, path:, line:, column:, length:, message:, snippet:, source_line:, correction: nil,
-                   deprecated_in: nil, removed_in: nil, safe: nil)
+    # @param safe [Boolean, nil] whether the fix is safe; nil means the rule's setting
+    def initialize(rule:, location:, message:, lifecycle: nil, correction: nil, safe: nil)
       @rule = rule
-      @path = path
-      @line = line
-      @column = column
-      @length = length
+      @location = location
       @message = message
-      @snippet = snippet
-      @source_line = source_line
+      @lifecycle = lifecycle || rule.lifecycle
       @correction = correction
-      @deprecated_in = deprecated_in || rule.deprecated_in
-      @removed_in = removed_in
       @safe = safe
-    end
-
-    # @return [String] what the versions are versions of: "ruby", "rails", or a gem name
-    def subject
-      rule.subject
-    end
-
-    # @return [Lifecycle]
-    def lifecycle
-      Lifecycle.new(deprecated_in: deprecated_in, removed_in: removed_in, subject: subject)
     end
 
     # @param versions [Versions, nil] versions the project is checked against;

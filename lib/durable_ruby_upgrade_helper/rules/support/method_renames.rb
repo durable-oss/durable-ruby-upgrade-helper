@@ -45,7 +45,8 @@ module DurableRubyUpgradeHelper
           # @param fix [Symbol] :safe, :unsafe, or :none
           # @param hint [String, nil] advice for the message, for report-only entries
           # @return [void]
-          def rename(from, to = nil, receiver:, deprecated:, removed: nil, args: nil, fix: nil, hint: nil)
+          # A declaration DSL: each keyword is one Entry field.
+          def rename(from, to = nil, receiver:, deprecated:, removed: nil, args: nil, fix: nil, hint: nil) # rubocop:disable Metrics/ParameterLists
             fix ||= to ? :safe : :none
             entries << Entry.new(from: from, to: to, receiver: receiver, args: args, deprecated: deprecated,
                                  removed: removed, fix: fix, hint: hint).freeze

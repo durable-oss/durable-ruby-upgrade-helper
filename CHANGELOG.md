@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- LambdaScope rewrites option-hash scopes: `default_scope :order => "x"`
+  becomes `default_scope { order("x") }` and `scope :a, :conditions => c`
+  becomes `scope :a, -> { where(c) }`. Options with no relation method (such
+  as `:extend`) are reported without a fix.
 - `uniq` (removed in Rails 5.1) is found on relation chains that start from
   an association, scope, or variable, such as
   `approved_comments.select(:author_name).uniq`, not only from a model class.

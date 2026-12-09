@@ -11,6 +11,33 @@ module DurableRubyUpgradeHelper
         autocorrect :safe
 
         OPTION_KEYS = %w[conditions order include joins limit offset select group having readonly lock from].freeze
+        # Finder option => the relation method that replaced it.
+        RELATION_METHODS = OPTION_KEYS.to_h { |key| [key, key] }.merge("conditions" => "where",
+                                                                       "include" => "includes").freeze
+
+        # The relation chain for a finder option hash:
+        # +:conditions => ["a = ?", x], :order => "b"+ gives
+        # +where("a = ?", x).order("b")+. Nil when the hash has an option
+        # outside OPTION_KEYS (or a key that is not a literal).
+        # @param hash [Prism::HashNode, Prism::KeywordHashNode]
+        # @return [String, nil]
+        def self.relation_chain(hash)
+          calls = hash.elements.map do |pair|
+            key = pair.is_a?(Prism::AssocNode) && pair.key
+            method = (key.is_a?(Prism::SymbolNode) || key.is_a?(Prism::StringNode)) && RELATION_METHODS[key.unescaped]
+            return nil unless method
+
+            "#{method}(#{argument_text(pair.value)})"
+          end
+          calls.join(".") unless calls.empty?
+        end
+
+        # An array or hash value becomes the method's argument list.
+        def self.argument_text(value)
+          spread = (value.is_a?(Prism::ArrayNode) || value.is_a?(Prism::HashNode)) && !value.elements.empty?
+          spread ? value.elements.map(&:slice).join(", ") : value.slice
+        end
+        private_class_method :argument_text
 
         # @param node [Prism::CallNode]
         # @return [void]

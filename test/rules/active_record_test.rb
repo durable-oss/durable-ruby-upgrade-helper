@@ -125,6 +125,17 @@ class ActiveRecordRulesTest < Minitest::Test
     assert_no_offense "SerializeCoder", "serialize :prefs, coder: JSON\nserialize :prefs\n"
   end
 
+  def test_lambda_scope_option_hashes
+    assert_fix "LambdaScope", "default_scope :order => 'posts.published_at DESC, posts.id DESC'\n",
+               "default_scope { order('posts.published_at DESC, posts.id DESC') }\n"
+    assert_fix "LambdaScope", "default_scope(:conditions => { :hidden => false }, :include => [:author, :tags])\n",
+               "default_scope { where(:hidden => false).includes(:author, :tags) }\n"
+    assert_fix "LambdaScope", "scope :recent, :conditions => [\"created_at > ?\", 1.week.ago], :limit => 5\n",
+               "scope :recent, -> { where(\"created_at > ?\", 1.week.ago).limit(5) }\n"
+    assert_no_fix "LambdaScope", "default_scope :order => 'x', :extend => Paging\n"
+    assert_no_offense "LambdaScope", "default_scope { order(:x) }\nscope :a, -> { where(b: 1) }\n"
+  end
+
   def test_base_config_moved
     assert_fix "BaseConfigMoved", "ActiveRecord::Base.default_timezone = :utc\n",
                "ActiveRecord.default_timezone = :utc\n", path: "config/application.rb"

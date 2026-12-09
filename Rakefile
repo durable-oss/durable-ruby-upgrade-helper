@@ -13,10 +13,12 @@ end
 
 RuboCop::RakeTask.new
 
-desc "Run the tests with coverage; fail below COVERAGE_MIN percent (default 95)"
+desc "Run the tests with coverage; fail below COVERAGE_MIN percent of lines (default 95) " \
+     "or COVERAGE_BRANCH_MIN percent of branches (default 90)"
 task :coverage do
   ENV["COVERAGE"] = "1"
   ENV["COVERAGE_MIN"] ||= "95"
+  ENV["COVERAGE_BRANCH_MIN"] ||= "90"
   Rake::Task[:test].invoke
 end
 

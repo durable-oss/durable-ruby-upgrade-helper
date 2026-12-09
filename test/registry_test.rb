@@ -74,4 +74,25 @@ class RegistryTest < Minitest::Test
       assert Registry.default[id], "#{path} should define #{id}"
     end
   end
+
+  def test_register_rejects_a_rule_without_an_id
+    error = assert_raises(ConfigurationError) { Registry.default.dup.register(Class.new(Rule)) }
+    assert_match(/has no rule id/, error.message)
+  end
+
+  def test_load_rejects_a_pattern_matching_nothing
+    Dir.mktmpdir do |dir|
+      error = assert_raises(ConfigurationError) { Registry.default.dup.load("#{dir}/*.rb") }
+      assert_equal "no rule files match #{dir}/*.rb", error.message
+    end
+  end
+
+  def test_load_skips_files_that_define_no_rules
+    Dir.mktmpdir do |dir|
+      File.write("#{dir}/helper.rb", "module RuleLoadHelper; VALUE = 1; end\n")
+      registry = Registry.default.dup
+      assert_equal ["#{dir}/helper.rb"], registry.load("#{dir}/helper.rb")
+      assert_equal Registry.default.all, registry.all
+    end
+  end
 end

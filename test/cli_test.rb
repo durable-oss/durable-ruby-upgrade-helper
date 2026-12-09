@@ -333,4 +333,22 @@ class CLITest < Minitest::Test
   ensure
     saved.each { |k, v| ENV[k] = v }
   end
+
+  def test_version_and_help_print_and_exit_zero
+    status, out, = cli("--version")
+    assert_equal [0, "#{DurableRubyUpgradeHelper::VERSION}\n"], [status, out]
+    status, out, = cli("--help")
+    assert_equal 0, status
+    assert_includes out, "Usage: ruby-upgrade-helper [options] [PATH...]"
+    assert_includes out, "Exit status: 0 no offenses remain"
+  end
+
+  def test_root_option_sets_where_config_is_read
+    File.write("#{@dir}/.ruby-upgrade-helper.yml", "exclude:\n  - app/models/**/*\n")
+    out = StringIO.new
+    status = DurableRubyUpgradeHelper::CLI.start(["--root", @dir, "#{@dir}/app"], out: out, err: StringIO.new)
+    assert_equal 1, status
+    refute_includes out.string, "post.rb"
+    assert_includes out.string, "posts_controller.rb"
+  end
 end

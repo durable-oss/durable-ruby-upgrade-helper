@@ -92,4 +92,25 @@ class ActionControllerRulesTest < Minitest::Test
     assert_fix "RenderText", "render \"text\" => \"ok\"\n", "render \"plain\" => \"ok\"\n", path: CONTROLLER, unsafe: true
     assert_fix "RenderText", "render \"text\": \"ok\"\n", "render \"plain\": \"ok\"\n", path: CONTROLLER, unsafe: true
   end
+
+  def test_render_nothing_without_a_plain_true_is_reported_not_fixed
+    assert_no_offense "RenderNothing", "render json: x\n", path: CONTROLLER
+    assert_no_fix "RenderNothing", "render nothing: flag\n", path: CONTROLLER
+    assert_no_fix "RenderNothing", "render(nothing: true) { x }\n", path: CONTROLLER
+    assert_no_fix "RenderNothing", "render :show, nothing: true\n", path: CONTROLLER
+    assert_no_fix "RenderNothing", "render nothing: true, **opts\n", path: CONTROLLER
+  end
+
+  def test_params_expect_leaves_what_it_cannot_rebuild
+    assert_no_offense "ParamsExpect", "params.require(:a, :b).permit(:c)\n", path: CONTROLLER
+    assert_no_offense "ParamsExpect", "params.require(key).permit(:c)\n", path: CONTROLLER
+    ["params.require(:post).permit\n", "params.require(:post).permit(fields)\n",
+     "params.require(:post).permit(:a) { x }\n", "params.require(:post).permit(**opts)\n",
+     "params.require(:post).permit(key => [])\n", "params.require(:post).permit(tags: list)\n",
+     "params.require(:post).permit(tags: [field])\n"].each do |source|
+      assert_no_fix "ParamsExpect", source, path: CONTROLLER
+    end
+    assert_fix "ParamsExpect", "params.require(:post).permit({ meta: {} })\n",
+               "params.expect(post: [{ meta: {} }])\n", path: CONTROLLER, unsafe: true
+  end
 end

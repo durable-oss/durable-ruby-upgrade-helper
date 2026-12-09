@@ -130,4 +130,10 @@ class ActiveRecordRulesTest < Minitest::Test
                "ActiveRecord.default_timezone = :utc\n", path: "config/application.rb"
     assert_no_offense "BaseConfigMoved", "ActiveRecord::Base.logger = x\n", path: "config/application.rb"
   end
+
+  def test_errors_to_h_and_slice
+    assert_fix "ErrorsHashMethods", "errors.to_h\n", "errors.to_hash\n"
+    assert_equal ["`errors.slice!` was deprecated in Rails 6.1."],
+                 offenses_for("ErrorsHashMethods", "errors.slice!(:a)\n").map(&:message)
+  end
 end

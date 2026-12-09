@@ -22,7 +22,7 @@ Without devenv, any Ruby 3.1 or later with a C compiler works.
 | --- | --- |
 | `bundle exec rake` | Everything CI runs |
 | `bundle exec rake test` | Tests only |
-| `bundle exec rake coverage` | Tests; fails below 95% line coverage |
+| `bundle exec rake coverage` | Tests; fails below 95% line or 90% branch coverage |
 | `bundle exec rake rubocop` | Lint |
 | `bundle exec rake doc:check` | Fails on YARD warnings or undocumented methods |
 | `bundle exec rake rules:doc` | Regenerates docs/RULES.md and docs/RULE_COUNTS.md |

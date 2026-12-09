@@ -81,4 +81,11 @@ class MethodRenamesTest < Minitest::Test
     refute_empty result.offenses
     assert_equal source, result.corrected_source
   end
+
+  def test_renames_that_take_no_arguments_skip_calls_with_some
+    assert_fix "ActiveRecord/RenamedMethods", "Post.scoped\n", "Post.all\n"
+    assert_fix "ActiveRecord/RenamedMethods", "Post.scoped()\n", "Post.all\n"
+    assert_no_offense "ActiveRecord/RenamedMethods", "Post.scoped(1)\n"
+    assert_no_offense "ActiveRecord/RenamedMethods", "Post.scoped(&block)\n"
+  end
 end

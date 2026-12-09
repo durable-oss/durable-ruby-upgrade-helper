@@ -5,7 +5,7 @@ if ENV["COVERAGE"]
   SimpleCov.start do
     add_filter "/test/"
     enable_coverage :branch
-    minimum_coverage line: Integer(ENV.fetch("COVERAGE_MIN", 0))
+    minimum_coverage line: Integer(ENV.fetch("COVERAGE_MIN", 0)), branch: Integer(ENV.fetch("COVERAGE_BRANCH_MIN", 0))
   end
 end
 

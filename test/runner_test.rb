@@ -72,4 +72,65 @@ class RunnerTest < Minitest::Test
     end
     assert_nil Registry.default["Devise/Example"]
   end
+
+  def test_invalid_utf8_files_are_skipped
+    Dir.mktmpdir do |dir|
+      File.binwrite("#{dir}/bad.rb", "x = \"\xFF\"\n".b)
+      report = Runner.new(paths: [dir], root: dir, config: Config.new).run
+      assert_equal ["not valid UTF-8; skipped"], report.files.map(&:error)
+    end
+  end
+
+  def test_a_file_named_twice_is_inspected_once
+    Dir.mktmpdir do |dir|
+      File.write("#{dir}/a.rb", "File.exists?(\"x\")\n")
+      report = Runner.new(paths: [dir, "#{dir}/a.rb"], root: dir, config: Config.new).run
+      assert_equal ["#{dir}/a.rb"], report.files.map(&:path)
+    end
+  end
+
+  def test_current_directory_paths_have_no_dot_prefix
+    Dir.mktmpdir do |dir|
+      File.write("#{dir}/a.rb", "File.exists?(\"x\")\n")
+      report = Dir.chdir(dir) { Runner.new(paths: ["."], root: dir, config: Config.new).run }
+      assert_equal ["a.rb"], report.files.map(&:path)
+    end
+  end
+
+  def test_a_fix_that_breaks_the_syntax_is_dropped
+    result = fixing_rule("def (").process_source("foo\n", path: "app/x.rb")
+    assert_match(/a fix produced invalid Ruby; stopped fixing this file/, result.error)
+    assert_equal "foo\n", result.corrected_source
+    refute result.changed?
+  end
+
+  def test_a_fix_that_changes_nothing_stops_the_passes
+    result = fixing_rule("foo").process_source("foo\n", path: "app/x.rb")
+    assert_nil result.error
+    assert_equal 0, result.corrected_count
+    assert_equal 1, result.remaining.size
+  end
+
+  def test_template_syntax_errors_name_the_template
+    result = runner("UjsToTurbo").process_source("<%= link_to( %>\n", path: "app/views/x.html.erb")
+    assert_match(/could not parse embedded Ruby/, result.error)
+  end
+
+  private
+
+  # A runner whose only rule rewrites every +foo+ call to +replacement+.
+  def fixing_rule(replacement)
+    rule = Class.new(Rule) do
+      rule_id "Test/Rewrite"
+      deprecated "1.0"
+      autocorrect :safe
+      summary "Rewrite foo."
+      define_method(:on_call) do |node|
+        add_offense(node) { |c| c.replace(node, replacement) } if node.name == :foo
+      end
+    end
+    registry = Registry.default.dup
+    registry.register(rule)
+    Runner.new(paths: [], only: ["Test/Rewrite"], config: Config.new, registry: registry, fix: :safe)
+  end
 end

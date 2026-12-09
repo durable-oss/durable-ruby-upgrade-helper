@@ -227,4 +227,35 @@ class SynvertParityTest < Minitest::Test
     assert_fix "UjsToTurbo", "link_to \"x\", y, data: { \"confirm\" => \"Sure?\" }\n",
                "link_to \"x\", y, data: { \"turbo_confirm\" => \"Sure?\" }\n", unsafe: true
   end
+
+  def test_confirm_to_data_fills_an_empty_data_hash_and_skips_a_variable
+    assert_fix "ConfirmToData", "link_to \"x\", y, confirm: \"Sure?\", data: {}\n",
+               "link_to \"x\", y, data: { confirm: \"Sure?\" }\n"
+    assert_no_fix "ConfirmToData", "link_to \"x\", y, confirm: \"Sure?\", data: opts\n"
+  end
+
+  def test_after_commit_on_needs_literal_events
+    assert_no_offense "AfterCommitOn", "after_commit :index\n"
+    assert_no_offense "AfterCommitOn", "after_commit :index, on: events\n"
+    assert_no_offense "AfterCommitOn", "after_commit :index, on: [:create, kind]\n"
+  end
+
+  def test_dirty_in_after_callbacks_follows_arrays_and_conditions
+    source = <<~RUBY
+      class Post < ApplicationRecord
+        after_save [:notify], if: :publish?
+        after_commit ->(post) { title_changed? }
+
+        def notify
+          title_changed?
+        end
+
+        def publish?
+          body_changed?
+        end
+      end
+    RUBY
+    assert_equal 3, offenses_for("DirtyInAfterCallbacks", source, path: MODEL).size
+    assert_no_offense "DirtyInAfterCallbacks", "class Empty < ApplicationRecord\nend\n", path: MODEL
+  end
 end

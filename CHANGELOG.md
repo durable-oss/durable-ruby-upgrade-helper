@@ -9,7 +9,12 @@
   project root.
 - A rule that raises no longer aborts the run. The file it was inspecting is
   skipped and reported with the rule, line, and exception; the other files
-  are still checked and fixed; the exit status is 2.
+  are still checked and fixed; the exit status is 3.
+- Exit status 3 now means a bug in this tool: a rule failed, or the run
+  stopped on an unexpected error. Status 2 is left for bad options, config,
+  rule names, and paths. An unexpected error prints a one-line message and
+  where to report it instead of a backtrace; `--debug` shows the backtrace
+  (and, for a failed rule, the rule's).
 - Fixes are written after every file has been inspected and fixed in
   memory, so an error part way through no longer leaves some files
   rewritten. `Runner#run` no longer writes; call `Writer.write(report)`.

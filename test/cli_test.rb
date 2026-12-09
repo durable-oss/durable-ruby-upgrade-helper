@@ -2,6 +2,7 @@
 
 require "stringio"
 require "json"
+require "minitest/mock"
 
 class CLITest < Minitest::Test
   MODEL = "class Post < ApplicationRecord\n  def x\n    update_attributes(a: 1)\n    created_at.to_s(:db)\n  end\nend\n"
@@ -200,13 +201,27 @@ class CLITest < Minitest::Test
     FileUtils.rm_rf(outside)
   end
 
-  def test_failing_rule_skips_its_file_and_exits_two
+  def test_failing_rule_skips_its_file_and_exits_three
+    write_failing_rule("Boom")
+    status, out, err = cli("--fix", "--require", "#{@dir}/upgrade_rules/boom.rb")
+    assert_equal 3, status
+    assert_includes out, "Custom/Boom failed at #{@dir}/app/models/broken.rb:1: RuntimeError: kaboom; skipped"
+    assert_includes err, "This is a bug"
+    refute_includes err, "boom.rb:"
+    # The failing file is untouched; the others are still fixed.
+    assert_equal "boom\nbefore_filter :x\n", File.read("#{@dir}/app/models/broken.rb")
+    assert_includes File.read("#{@dir}/app/controllers/posts_controller.rb"), "before_action :login"
+  end
+
+  # Each test names its own class: reopening a rule class from a second
+  # file would leave it registered under the first file only.
+  def write_failing_rule(class_name)
     FileUtils.mkdir_p("#{@dir}/upgrade_rules")
     File.write("#{@dir}/upgrade_rules/boom.rb", <<~RUBY)
       module DurableRubyUpgradeHelper
         module Rules
           module Custom
-            class Boom < Rule
+            class #{class_name} < Rule
               summary "Explodes on boom."
               deprecated "1.0"
               def on_call(node)
@@ -218,13 +233,25 @@ class CLITest < Minitest::Test
       end
     RUBY
     File.write("#{@dir}/app/models/broken.rb", "boom\nbefore_filter :x\n")
-    status, out, err = cli("--fix", "--require", "#{@dir}/upgrade_rules/boom.rb")
-    assert_equal 2, status
-    assert_includes out, "Custom/Boom failed at #{@dir}/app/models/broken.rb:1: RuntimeError: kaboom; skipped"
-    assert_includes err, "This is a bug"
-    # The failing file is untouched; the others are still fixed.
-    assert_equal "boom\nbefore_filter :x\n", File.read("#{@dir}/app/models/broken.rb")
-    assert_includes File.read("#{@dir}/app/controllers/posts_controller.rb"), "before_action :login"
+  end
+
+  def test_failing_rule_backtrace_with_debug
+    write_failing_rule("BoomDebug")
+    status, _, err = cli("--debug", "--require", "#{@dir}/upgrade_rules/boom.rb")
+    assert_equal 3, status
+    assert_includes err, "Custom/BoomDebug failed at #{@dir}/app/models/broken.rb:1: RuntimeError: kaboom"
+    assert_match(%r{^  .*upgrade_rules/boom\.rb:\d+:in}, err)
+  end
+
+  def test_internal_error_prints_a_bug_report_hint
+    DurableRubyUpgradeHelper::Writer.stub(:write, ->(_) { raise "disk on fire" }) do
+      status, _, err = cli("--fix")
+      assert_equal 3, status
+      assert_includes err, "ruby-upgrade-helper: internal error: RuntimeError: disk on fire"
+      assert_includes err, "This is a bug"
+      refute_includes err, "cli.rb"
+      assert_raises(RuntimeError) { cli("--fix", "--debug") }
+    end
   end
 
   def test_missing_path_stops_before_fixing_anything

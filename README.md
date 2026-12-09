@@ -193,7 +193,8 @@ DurableRubyUpgradeHelper::Runner.new(paths: [dir], root: dir, config: config, re
 | --- | --- |
 | 0 | No offenses remain (after fixing, with `--fix`) |
 | 1 | Offenses remain |
-| 2 | Bad option, config file, rule name, or path (nothing was checked); or a rule failed on some file (a bug: that file was skipped, the others were checked and fixed) |
+| 2 | Bad option, config file, rule name, or path; nothing was checked |
+| 3 | A bug in this tool. Either a rule failed on some file (that file was skipped; the others were checked and fixed), or the run stopped on an internal error. Run the same command with `--debug` for the backtrace, and please [report it](https://github.com/durable-oss/durable-ruby-upgrade-helper/issues). |
 
 ## Writing rules
 

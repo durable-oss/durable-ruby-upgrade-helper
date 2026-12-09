@@ -10,8 +10,30 @@ module DurableRubyUpgradeHelper
   class CLI
     EXIT_CLEAN = 0
     EXIT_OFFENSES = 1
+    # Bad option, config file, rule name, or path: nothing was checked.
     EXIT_ERROR = 2
+    # A bug in this tool: a rule raised, or something else failed unexpectedly.
+    EXIT_BUG = 3
     BUG_REPORT_URL = "https://github.com/durable-oss/durable-ruby-upgrade-helper/issues"
+
+    HELP_INTRO = <<~TEXT
+
+      Finds code that newer versions of Ruby, Rails, or other gems deprecate or remove,
+      and fixes what it can. With neither --scan nor --fix, it scans. Give both to report
+      every offense and fix them. Each rule knows which release of its subject (Ruby, Rails,
+      or a gem) deprecated and removed its pattern, so every offense is a removal, a
+      deprecation, or upcoming; --removals / --deprecations narrow the run to one kind.
+
+      VERSIONS is a comma-separated list of NAME=VERSION pairs, where NAME is ruby, rails,
+      or a gem name: --target ruby=3.4,rails=7.1. Rules for a gem the project's Gemfile.lock
+      lacks are skipped.
+
+    TEXT
+    HELP_EXIT_STATUS = <<~TEXT.chomp
+      Exit status: 0 no offenses remain, 1 offenses remain, 2 bad option, config, rule name,
+      or path, 3 a bug in this tool (a rule failed, or an internal error).
+    TEXT
+    private_constant :HELP_INTRO, :HELP_EXIT_STATUS
 
     # @param argv [Array<String>]
     # @param out [IO]
@@ -31,7 +53,9 @@ module DurableRubyUpgradeHelper
     end
 
     # @param argv [Array<String>]
-    # @return [Integer] exit status: 0 clean, 1 offenses remain, 2 error
+    # @return [Integer] exit status: 0 clean, 1 offenses remain, 2 bad input,
+    #   3 a bug in this tool
+    # @raise [StandardError] an unexpected error, re-raised under --debug
     def run(argv)
       paths = parser.parse(argv)
       return EXIT_CLEAN if @done
@@ -54,6 +78,12 @@ module DurableRubyUpgradeHelper
     rescue OptionParser::ParseError, Error => e
       @err.puts "ruby-upgrade-helper: #{e.message}"
       EXIT_ERROR
+    rescue StandardError => e
+      raise if @options[:debug]
+
+      @err.puts "ruby-upgrade-helper: internal error: #{e.class}: #{e.message}"
+      @err.puts bug_report_hint
+      EXIT_BUG
     end
 
     private
@@ -100,11 +130,22 @@ module DurableRubyUpgradeHelper
     def exit_status(report)
       failed = report.rule_errors
       unless failed.empty?
-        @err.puts "ruby-upgrade-helper: skipped #{failed.size} file(s) because a rule failed. " \
-                  "This is a bug; please report it, with the message above, at #{BUG_REPORT_URL}"
-        return EXIT_ERROR
+        failed.each { |file| print_backtrace(file.rule_error) } if @options[:debug]
+        @err.puts "ruby-upgrade-helper: skipped #{failed.size} file(s) because a rule failed."
+        @err.puts bug_report_hint
+        return EXIT_BUG
       end
       report.clean? ? EXIT_CLEAN : EXIT_OFFENSES
+    end
+
+    def print_backtrace(rule_error)
+      @err.puts rule_error.message
+      @err.puts(rule_error.cause.backtrace.map { |line| "  #{line}" }) if rule_error.cause&.backtrace
+    end
+
+    def bug_report_hint
+      "This is a bug; please report it at #{BUG_REPORT_URL} with the message above " \
+        "and the output of the same command run with --debug."
     end
 
     # --removals and --deprecations pick phases; neither or both means all.
@@ -137,17 +178,7 @@ module DurableRubyUpgradeHelper
     def parser
       OptionParser.new do |o|
         o.banner = "Usage: ruby-upgrade-helper [options] [PATH...]"
-        o.separator ""
-        o.separator "Finds code that newer versions of Ruby, Rails, or other gems deprecate or remove,"
-        o.separator "and fixes what it can. With neither --scan nor --fix, it scans. Give both to report"
-        o.separator "every offense and fix them. Each rule knows which release of its subject (Ruby, Rails,"
-        o.separator "or a gem) deprecated and removed its pattern, so every offense is a removal, a"
-        o.separator "deprecation, or upcoming; --removals / --deprecations narrow the run to one kind."
-        o.separator ""
-        o.separator "VERSIONS is a comma-separated list of NAME=VERSION pairs, where NAME is ruby, rails,"
-        o.separator "or a gem name: --target ruby=3.4,rails=7.1. Rules for a gem the project's Gemfile.lock"
-        o.separator "lacks are skipped."
-        o.separator ""
+        o.separator HELP_INTRO
         o.separator "Mode:"
         o.on("-s", "--scan", "Report offenses") { @options[:scan] = true }
         o.on("-f", "--fix", "Apply safe fixes and write files") { @options[:fix] = true }
@@ -199,12 +230,13 @@ module DurableRubyUpgradeHelper
           @out.puts VERSION
           @done = true
         end
+        o.on("--debug", "Show the backtrace of an internal error, for a bug report") { @options[:debug] = true }
         o.on("-h", "--help", "Print this help and exit") do
           @out.puts o
           @done = true
         end
         o.separator ""
-        o.separator "Exit status: 0 no offenses remain, 1 offenses remain, 2 bad option, config, or path, or a rule failed."
+        o.separator HELP_EXIT_STATUS
       end
     end
   end

@@ -11,7 +11,9 @@
 # 5. Commits, and creates a signed tag vVERSION.
 # 6. Builds the gem and lists its contents.
 # 7. After confirmation: pushes main and the tag, then pushes the gem to
-#    RubyGems.org (which asks for an MFA code).
+#    RubyGems.org (which asks for an MFA code). The tag starts
+#    .github/workflows/release.yml, which attaches the standalone executable
+#    to a GitHub release and pushes the container image to ghcr.io.
 #
 # Nothing leaves the machine before step 7. To back out before then:
 #   git tag -d vVERSION && git reset --hard HEAD~1

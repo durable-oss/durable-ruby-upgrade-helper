@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Build a standalone ruby-upgrade-helper executable with Tebako: Ruby, this
+# gem, and Prism in one file that runs on Linux without Ruby installed.
+#
+# Usage: script/build-tebako [OUTPUT_DIR]    (default: pkg/standalone)
+#
+# Needs only Docker. Inside the Tebako build image it:
+# 1. builds the gem from this checkout,
+# 2. presses it, with a prebuilt Tebako Ruby runtime, into
+#    OUTPUT_DIR/ruby-upgrade-helper-VERSION-linux-ARCH,
+# then writes a .sha256 next to it and runs it in a container with no Ruby.
+#
+# TEBAKO_IMAGE, TEBAKO_VERSION, and TEBAKO_RUBY override the pinned versions.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+tebako_image="${TEBAKO_IMAGE:-ghcr.io/tamatebako/tebako-ubuntu-20.04:latest}"
+tebako_version="${TEBAKO_VERSION:-0.15.9}"
+tebako_ruby="${TEBAKO_RUBY:-3.4.2}"
+out_dir="${1:-pkg/standalone}"
+
+version="$(sed -n 's/.*VERSION = "\(.*\)".*/\1/p' lib/durable_ruby_upgrade_helper/version.rb)"
+[[ -n "$version" ]] || { echo "script/build-tebako: no VERSION in version.rb" >&2; exit 1; }
+name="ruby-upgrade-helper-${version}-linux-$(uname -m)"
+
+mkdir -p "$out_dir"
+out_dir="$(cd "$out_dir" && pwd)"
+
+docker run --rm \
+  -v "$PWD:/src:ro" -v "$out_dir:/output" \
+  -e NAME="$name" -e TEBAKO_VERSION="$tebako_version" -e TEBAKO_RUBY="$tebako_ruby" \
+  -e HOST_IDS="$(id -u):$(id -g)" \
+  --entrypoint bash "$tebako_image" -c '
+    set -euo pipefail
+    mkdir /stage
+    (cd /src && gem build --quiet durable-ruby-upgrade-helper.gemspec --output /stage/durable-ruby-upgrade-helper.gem)
+    gem install tebako -v "$TEBAKO_VERSION" --no-document >/dev/null
+    tebako setup -R "$TEBAKO_RUBY" --prefix=/root/.build
+    tebako press --prefix=/root/.build --mode=classic -R "$TEBAKO_RUBY" \
+      --root=/stage --entry-point=ruby-upgrade-helper --output="/output/$NAME"
+    chown "$HOST_IDS" "/output/$NAME"
+  '
+
+(cd "$out_dir" && sha256sum "$name" > "$name.sha256")
+
+echo "Checking ${name} where no Ruby is installed:"
+docker run --rm -v "$out_dir:/standalone:ro" ubuntu:20.04 "/standalone/$name" --version
+echo "Built ${out_dir}/${name}"

@@ -50,6 +50,19 @@ namespace :rules do
   end
 end
 
+namespace :package do
+  desc "Build the standalone Linux executable into pkg/standalone (needs Docker)"
+  task :standalone do
+    sh "script/build-tebako", "pkg/standalone"
+  end
+
+  desc "Build the container image as ruby-upgrade-helper:dev (needs Docker)"
+  task :image do
+    sh "docker", "build", "-t", "ruby-upgrade-helper:dev", "."
+    sh "docker", "run", "--rm", "ruby-upgrade-helper:dev", "--version"
+  end
+end
+
 desc "Everything CI runs: lint, tests with coverage, documentation check"
 task check: %i[rubocop coverage doc:check]
 

@@ -26,6 +26,8 @@ Without devenv, any Ruby 3.1 or later with a C compiler works.
 | `bundle exec rake rubocop` | Lint |
 | `bundle exec rake doc:check` | Fails on YARD warnings or undocumented methods |
 | `bundle exec rake rules:doc` | Regenerates docs/RULES.md and docs/RULE_COUNTS.md |
+| `bundle exec rake package:standalone` | Builds the Tebako executable into pkg/standalone (Docker) |
+| `bundle exec rake package:image` | Builds the container image (Docker) |
 
 `PRISM_VERSION=1.0.0 bundle update prism` runs the suite against an older
 Prism, as CI does.

@@ -69,3 +69,8 @@ jobs:
           gem install --local durable-ruby-upgrade-helper-*.gem
           ruby-upgrade-helper --version
           ruby-upgrade-helper --list-rules > /dev/null
+      - name: Build the container image and run it
+        run: |
+          docker build -t ruby-upgrade-helper:ci .
+          docker run --rm ruby-upgrade-helper:ci --version
+          docker run --rm ruby-upgrade-helper:ci --list-rules > /dev/null

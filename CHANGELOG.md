@@ -1,6 +1,11 @@
 # Changelog
 
 ## [Unreleased]
+- Standalone Linux x86_64 executable, built with Tebako and attached to each
+  GitHub release, and a container image at
+  `ghcr.io/durable-oss/durable-ruby-upgrade-helper`. Neither needs Ruby, so a
+  project still on Ruby 2.x can be checked without installing a second Ruby.
+  `script/build-tebako` builds the executable locally (it needs Docker).
 - Fixed: renaming a string hash key dropped its quotes.
   `render "text" => "ok"` became `render plain => "ok"`, and
   `data: { "confirm" => ... }` became `data: { turbo_confirm => ... }`.

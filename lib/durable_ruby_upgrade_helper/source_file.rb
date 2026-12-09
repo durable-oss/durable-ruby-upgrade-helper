@@ -32,9 +32,16 @@ module DurableRubyUpgradeHelper
       @lines = source.lines
     end
 
-    # @return [Boolean] whether the file is an ERB template
+    # @return [Boolean] whether the file is an ERB template; fixture YAML
+    #   counts, since Rails runs it through ERB
     def erb?
-      path.end_with?(".erb")
+      path.end_with?(".erb") || path.match?(%r{(\A|/)fixtures/.*\.yml\z})
+    end
+
+    # @return [Boolean] whether the file is a view template (ERB or Builder),
+    #   compiled into a method body, where +yield+ is legal
+    def template?
+      erb? || path.end_with?(".builder")
     end
 
     # @return [String, nil] the Gemfile.lock governing this file: the nearest
@@ -57,7 +64,7 @@ module DurableRubyUpgradeHelper
     # Parse errors, ignoring +yield+ at the top level of a template.
     # @return [Array<Prism::ParseError>]
     def errors
-      erb? ? result.errors.reject { |e| e.type == :invalid_yield } : result.errors
+      template? ? result.errors.reject { |e| e.type == :invalid_yield } : result.errors
     end
 
     # @return [Prism::ProgramNode]
@@ -105,7 +112,7 @@ module DurableRubyUpgradeHelper
 
     # Templates are scripts in a method body: +yield+ is legal there.
     def parse
-      return Prism.parse(@ruby_source, filepath: path) unless erb?
+      return Prism.parse(@ruby_source, filepath: path) unless template?
 
       Prism.parse(@ruby_source, filepath: path, partial_script: true)
     rescue ArgumentError

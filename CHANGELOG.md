@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- Builder views (`*.builder`) and the ERB in fixture files
+  (`fixtures/**/*.yml`) are now scanned and fixed like other Ruby and ERB
+  files.
 - LambdaScope rewrites option-hash scopes: `default_scope :order => "x"`
   becomes `default_scope { order("x") }` and `scope :a, :conditions => c`
   becomes `scope :a, -> { where(c) }`. Options with no relation method (such

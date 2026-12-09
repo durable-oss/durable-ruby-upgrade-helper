@@ -23,6 +23,21 @@ class RunnerTest < Minitest::Test
     end
   end
 
+  def test_scans_builder_views_and_fixture_erb
+    Dir.mktmpdir do |dir|
+      FileUtils.mkdir_p(["#{dir}/app/views/posts", "#{dir}/test/fixtures", "#{dir}/config"])
+      File.write("#{dir}/app/views/posts/feed.rss.builder", "xml.title @title\nxml.ok File.exists?(path)\n")
+      File.write("#{dir}/test/fixtures/posts.yml", "one:\n  author_id: <%= Fixtures.identify(:editor) %>\n")
+      File.write("#{dir}/config/settings.yml", "a: <%= File.exists?(x) %>\n")
+      report = Runner.new(paths: [dir], root: dir, config: Config.new, fix: :safe).run
+      fixed = report.files.to_h { |f| [f.path.delete_prefix("#{dir}/"), f.corrected_source] }
+      assert_equal ["app/views/posts/feed.rss.builder", "test/fixtures/posts.yml"], fixed.keys.sort
+      assert_equal "xml.title @title\nxml.ok File.exist?(path)\n", fixed["app/views/posts/feed.rss.builder"]
+      assert_equal "one:\n  author_id: <%= ActiveRecord::FixtureSet.identify(:editor) %>\n",
+                   fixed["test/fixtures/posts.yml"]
+    end
+  end
+
   def test_target_filters_rules
     ids = Runner.new(paths: [], config: Config.new, target: "rails=5.0").rules.map(&:rule_id)
     assert_includes ids, "ActionController/FilterToAction"

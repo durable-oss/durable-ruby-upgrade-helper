@@ -12,7 +12,8 @@ module DurableRubyUpgradeHelper
   class Runner
     # Passes per file; a fix can expose or unblock another.
     MAX_PASSES = 10
-    INCLUDE_GLOB = "**/{*.rb,*.rake,*.ru,*.gemfile,*.erb,Gemfile,Rakefile}"
+    # Ruby files, templates, and fixture YAML (which Rails runs through ERB).
+    INCLUDE_GLOB = ["**/{*.rb,*.rake,*.ru,*.gemfile,*.erb,*.builder,Gemfile,Rakefile}", "**/fixtures/**/*.yml"].freeze
     # Which fixes a run applies: none, only safe ones, or safe and unsafe ones.
     FIX_LEVELS = %i[none safe unsafe].freeze
 
@@ -120,7 +121,7 @@ module DurableRubyUpgradeHelper
     # skipped: a link inside the project can point outside it, and --fix
     # would write through it.
     def directory_files(dir)
-      Dir.glob(INCLUDE_GLOB, base: dir).sort.filter_map do |entry|
+      Dir.glob(INCLUDE_GLOB, base: dir).uniq.sort.filter_map do |entry|
         path = clean_join(dir, entry)
         path unless File.symlink?(path) || @config.excluded?(relative_path(path))
       end

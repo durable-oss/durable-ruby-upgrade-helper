@@ -47,7 +47,8 @@ module DurableRubyUpgradeHelper
     include NodeQueries
     include Edits
 
-    DEFAULT_FILES = ["**/*.rb", "**/*.rake", "**/*.ru", "**/Gemfile", "**/*.gemfile", "**/Rakefile", "**/*.erb"].freeze
+    DEFAULT_FILES = ["**/*.rb", "**/*.rake", "**/*.ru", "**/Gemfile", "**/*.gemfile", "**/Rakefile", "**/*.erb",
+                     "**/*.builder", "**/fixtures/**/*.yml"].freeze
     PATTERN_FLAGS = File::FNM_PATHNAME | File::FNM_EXTGLOB | File::FNM_DOTMATCH
 
     class << self

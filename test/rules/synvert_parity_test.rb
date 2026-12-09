@@ -66,6 +66,7 @@ class SynvertParityTest < Minitest::Test
     assert_fix "ConfirmToData", "submit_tag \"Go\", confirm: \"Sure?\", disable_with: \"...\", class: \"b\"\n",
                "submit_tag \"Go\", class: \"b\", data: { confirm: \"Sure?\", disable_with: \"...\" }\n"
     assert_no_offense "ConfirmToData", "link_to \"x\", y, data: { confirm: \"Sure?\" }\n"
+    assert_equal "4.1", offenses_for("ConfirmToData", "link_to \"x\", y, confirm: \"Sure?\"\n").first.removed_in
   end
 
   def test_ujs_to_turbo

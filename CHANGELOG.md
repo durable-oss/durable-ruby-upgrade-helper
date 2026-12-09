@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- ConfirmToData records that Rails 4.1 removed `confirm:` and
+  `disable_with:` (they render as plain attributes that do nothing).
 - BaseConfigMoved records that Rails 7.1 removed the deprecated
   `ActiveRecord::Base` config accessors (it said they still worked), and
   also covers `index_nested_attribute_errors`, `queues`,

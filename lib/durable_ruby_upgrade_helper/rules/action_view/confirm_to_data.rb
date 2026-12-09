@@ -3,12 +3,15 @@
 module DurableRubyUpgradeHelper
   module Rules
     module ActionView
-      # +confirm:+ and +disable_with:+ options were deprecated in Rails 4.0 in favor of data attributes.
+      # +confirm:+ and +disable_with:+ options were deprecated in Rails 4.0 in favor of data attributes,
+      # and removed in 4.1: from then on they render as plain HTML attributes that rails-ujs ignores.
       class ConfirmToData < Rule
         deprecated "4.0", changelog: 'actionpack: Deprecate :confirm in favor of data: { confirm: "Text" } for button_to, button_tag, image_submit_tag, link_to and submit_tag'
         changelog(
-          '4.0 actionpack: Deprecate :disable_with in favor of data: { disable_with: "Text" }'
+          '4.0 actionpack: Deprecate :disable_with in favor of data: { disable_with: "Text" }',
+          "4.1 actionview: Remove :confirm and :disable_with options for UrlHelper#link_to and #button_to (commit 8b80d72327)"
         )
+        removed "4.1", changelog: "actionview: Remove :confirm and :disable_with options from FormTagHelper (commit cb8348b56f)"
         summary "Move confirm:/disable_with: into data: { ... }."
         autocorrect :safe
 

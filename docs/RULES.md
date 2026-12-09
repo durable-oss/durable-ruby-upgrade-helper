@@ -297,11 +297,13 @@ Move confirm:/disable_with: into data: { ... }.
 
 - Kind: deprecation
 - Deprecated in: 4.0
-- Removed in: not removed
+- Removed in: 4.1
 - Fix: safe
 - CHANGELOG:
   - 4.0 actionpack: Deprecate :confirm in favor of data: { confirm: "Text" } for button_to, button_tag, image_submit_tag, link_to and submit_tag
   - 4.0 actionpack: Deprecate :disable_with in favor of data: { disable_with: "Text" }
+  - 4.1 actionview: Remove :confirm and :disable_with options for UrlHelper#link_to and #button_to (commit 8b80d72327)
+  - 4.1 actionview: Remove :confirm and :disable_with options from FormTagHelper (commit cb8348b56f)
 
 ### ActiveRecord/AttrAccessible
 

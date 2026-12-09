@@ -53,6 +53,20 @@ class CoreTest < Minitest::Test
     end
   end
 
+  def test_lockfile_lookup_stops_at_the_root
+    Dir.mktmpdir do |dir|
+      File.write("#{dir}/Gemfile.lock", "GEM\n  specs:\n    responders (3.1.1)\n")
+      FileUtils.mkdir_p("#{dir}/app/sub")
+      nested = Lockfiles.new("#{dir}/app")
+      assert_nil nested.lockfile_for("#{dir}/app/sub/x.rb")
+      assert_nil nested.lockfile_for("#{dir}/x.rb")
+      whole = Lockfiles.new(dir)
+      assert_equal "#{dir}/Gemfile.lock", whole.lockfile_for("#{dir}/app/sub/x.rb")
+      assert whole.locked?("#{dir}/app/sub/x.rb", "responders")
+      refute whole.locked?("#{dir}/app/sub/x.rb", "rails")
+    end
+  end
+
   def test_register_rejects_conflicting_ids
     impostor = Class.new(Rule) { rule_id("ActionController/FilterToAction") }
     assert_raises(ConfigurationError) { Registry.register(impostor) }

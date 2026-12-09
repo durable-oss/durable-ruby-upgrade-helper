@@ -38,12 +38,11 @@ class RubyRulesTest < Minitest::Test
     Dir.mktmpdir do |dir|
       assert_equal 1, offenses_for("SortedSet", "s = SortedSet.new\n", path: "#{dir}/a.rb").size
     end
-    # Lockfile lookups are cached per directory, so the lockfile case gets its own.
     Dir.mktmpdir do |dir|
       File.write("#{dir}/Gemfile.lock", "GEM\n  specs:\n    sorted_set (1.0.3)\n")
-      offense = offenses_for("SortedSet", "s = ::SortedSet.new\n", path: "#{dir}/b.rb").first
+      offense = offenses_for("SortedSet", "s = ::SortedSet.new\n", path: "#{dir}/b.rb", root: dir).first
       assert_equal "4.0", offense.removed_in
-      assert_no_offense "SortedSet", "require \"sorted_set\"\nSortedSet.new\n", path: "#{dir}/c.rb"
+      assert_no_offense "SortedSet", "require \"sorted_set\"\nSortedSet.new\n", path: "#{dir}/c.rb", root: dir
     end
   end
 
@@ -77,7 +76,7 @@ class RubyRulesTest < Minitest::Test
       File.write("#{dir}/Gemfile.lock", "GEM\n  specs:\n    csv (3.3.0)\n")
       source = "require \"csv\"\nrequire \"base64\"\nrequire \"net/smtp\"\nrequire \"kconv\"\n" \
                "require \"rdoc/task\"\nrequire \"cgi/escape\"\nrequire \"json\"\n"
-      offenses = offenses_for("ExtractedLibraries", source, path: "#{dir}/app/b.rb")
+      offenses = offenses_for("ExtractedLibraries", source, path: "#{dir}/app/b.rb", root: dir)
       assert_equal([%w[3.3 3.4], %w[3.1 3.1], %w[3.3 3.4], %w[3.4 4.0]],
                    offenses.map { |o| [o.deprecated_in, o.removed_in] })
       assert_includes offenses.first.message, "gem \"base64\""

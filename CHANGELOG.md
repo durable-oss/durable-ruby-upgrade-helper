@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- Security: Gemfile.lock lookups (for rules such as RespondWith and
+  SortedSet) no longer search above the project root.
+- Lockfile lookups are cached per run (`Lockfiles`) instead of for the life
+  of the process.
 - Security: a `require:` list in `.ruby-upgrade-helper.yml` no longer loads
   rule files unless `--trust-config` is given (from Ruby,
   `Config.load(..., trust: true)`). Scanning an unreviewed checkout used to

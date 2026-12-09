@@ -83,7 +83,7 @@ module DurableRubyUpgradeHelper
         end
 
         def bundler?
-          !Rule.lockfile_for(File.dirname(File.expand_path(file.path))).nil?
+          !file.lockfile.nil?
         end
 
         def message(feature, gem, library)

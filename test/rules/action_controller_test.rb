@@ -78,7 +78,7 @@ class ActionControllerRulesTest < Minitest::Test
       Dir.mktmpdir do |dir|
         File.write("#{dir}/Gemfile.lock", "GEM\n  specs:\n    rails (5.0.0)\n#{locked}")
         FileUtils.mkdir_p("#{dir}/app/controllers")
-        runner("RespondWith").process_source(source, path: "#{dir}/app/controllers/posts_controller.rb").offenses.size
+        runner("RespondWith", root: dir).process_source(source, path: "#{dir}/app/controllers/posts_controller.rb").offenses.size
       end
     end
     assert_equal [2, 0], counts

@@ -20,10 +20,13 @@ module DurableRubyUpgradeHelper
     # @param source [String]
     # @param path [String]
     # @param relative_path [String]
-    def initialize(source, path: "(string)", relative_path: path)
+    # @param lockfiles [Lockfiles] lockfile lookups shared across a run;
+    #   defaults to lookups bounded by the current directory
+    def initialize(source, path: "(string)", relative_path: path, lockfiles: nil)
       @source = source
       @path = path
       @relative_path = relative_path
+      @lockfiles = lockfiles
       @ruby_source = erb? ? Erb.to_ruby(source) : source
       @result = parse
       @lines = source.lines
@@ -32,6 +35,18 @@ module DurableRubyUpgradeHelper
     # @return [Boolean] whether the file is an ERB template
     def erb?
       path.end_with?(".erb")
+    end
+
+    # @return [String, nil] the Gemfile.lock governing this file: the nearest
+    #   one in its directory or a parent, within the project root
+    def lockfile
+      lockfiles.lockfile_for(path)
+    end
+
+    # @param name [String] a gem name
+    # @return [Boolean] whether {#lockfile} locks +name+
+    def locked_gem?(name)
+      lockfiles.locked?(path, name)
     end
 
     # @return [Boolean] whether Prism parsed the file without errors
@@ -83,6 +98,10 @@ module DurableRubyUpgradeHelper
     end
 
     private
+
+    def lockfiles
+      @lockfiles ||= Lockfiles.new(Dir.pwd)
+    end
 
     # Templates are scripts in a method body: +yield+ is legal there.
     def parse

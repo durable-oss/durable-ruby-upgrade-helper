@@ -47,6 +47,7 @@ module DurableRubyUpgradeHelper
       @rules = select_rules(only, except)
       @inspector = Inspector.new(@rules, config: @config, target: @target, from: @from,
                                          at: evaluated_versions, phases: phases)
+      @lockfiles = Lockfiles.new(@root)
     end
 
     # @return [Report]
@@ -136,7 +137,7 @@ module DurableRubyUpgradeHelper
 
     # Parses, inspects, and (with fix) corrects one source string in memory.
     def inspect_source(source, path:, relative_path:)
-      file = SourceFile.new(source, path: path, relative_path: relative_path)
+      file = SourceFile.new(source, path: path, relative_path: relative_path, lockfiles: @lockfiles)
       return FileResult.new(path: path, original_source: source, error: syntax_error(file)) unless file.valid?
 
       offenses = @inspector.inspect_file(file)
@@ -157,7 +158,7 @@ module DurableRubyUpgradeHelper
         candidate, = Corrector.apply(current, fixable)
         break if candidate == current
 
-        parsed = SourceFile.new(candidate, path: file.path, relative_path: file.relative_path)
+        parsed = SourceFile.new(candidate, path: file.path, relative_path: file.relative_path, lockfiles: @lockfiles)
         unless parsed.valid?
           error = "a fix produced invalid Ruby; stopped fixing this file (#{syntax_error(parsed)})"
           break

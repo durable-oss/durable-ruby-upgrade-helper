@@ -17,9 +17,10 @@ require "fileutils"
 
 module Minitest
   class Test
-    # Offenses +rule_id+ finds in +source+.
-    def offenses_for(rule_id, source, path: "app/models/example.rb")
-      runner(rule_id).process_source(source, path: path).offenses
+    # Offenses +rule_id+ finds in +source+. Other options go to the runner
+    # (e.g. +root:+, which bounds the Gemfile.lock lookup).
+    def offenses_for(rule_id, source, path: "app/models/example.rb", **options)
+      runner(rule_id, **options).process_source(source, path: path).offenses
     end
 
     # Asserts that fixing +source+ with +rule_id+ yields +expected+.
@@ -37,8 +38,8 @@ module Minitest
     end
 
     # Asserts that +rule_id+ reports nothing for +source+.
-    def assert_no_offense(rule_id, source, path: "app/models/example.rb")
-      assert_empty offenses_for(rule_id, source, path: path)
+    def assert_no_offense(rule_id, source, path: "app/models/example.rb", **options)
+      assert_empty offenses_for(rule_id, source, path: path, **options)
     end
 
     def runner(rule_id, **options)

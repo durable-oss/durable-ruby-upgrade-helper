@@ -55,6 +55,29 @@ class ActionControllerRulesTest < Minitest::Test
                "patch \"/posts/1\", params: { a: 1 }\n", path: "spec/requests/posts_spec.rb"
   end
 
+  def test_http_positional_arguments_in_integration_tests_pass_headers
+    get = "get \"/admin\", { page: 2 }, { \"HTTP_AUTHORIZATION\" => auth }\n"
+    assert_fix "HttpPositionalArguments", get,
+               "get \"/admin\", params: { page: 2 }, headers: { \"HTTP_AUTHORIZATION\" => auth }\n",
+               path: "test/integration/admin_test.rb"
+    assert_fix "HttpPositionalArguments", "get \"/admin\", nil, { \"HTTP_AUTHORIZATION\" => auth }\n",
+               "get \"/admin\", headers: { \"HTTP_AUTHORIZATION\" => auth }\n", path: "test/integration/admin_test.rb"
+    assert_fix "HttpPositionalArguments", "post posts_path, post: { title: \"x\" }\n",
+               "post posts_path, params: { post: { title: \"x\" } }\n", path: "spec/requests/posts_spec.rb"
+    in_class = "class AdminTest < ActionDispatch::IntegrationTest\n  def test_x\n    get admin_path, {}, { \"X\" => 1 }\n  end\nend\n"
+    assert_fix "HttpPositionalArguments", in_class, in_class.sub("{}, { \"X\" => 1 }", "params: {}, headers: { \"X\" => 1 }"),
+               path: "test/admin_test.rb"
+    message = offenses_for("HttpPositionalArguments", get, path: "test/integration/admin_test.rb").first.message
+    assert_equal "Positional request arguments were removed in Rails 5.1; use `params:` and `headers:`.", message
+  end
+
+  def test_http_positional_arguments_nil_params_in_functional_tests
+    assert_fix "HttpPositionalArguments", "get :show, nil, { user_id: 1 }\n", "get :show, session: { user_id: 1 }\n",
+               path: "test/controllers/posts_controller_test.rb"
+    assert_no_offense "HttpPositionalArguments", "get :show, nil\n", path: "test/controllers/posts_controller_test.rb"
+    assert_no_offense "HttpPositionalArguments", "get show_path, { id: 1 }\n", path: "test/controllers/posts_controller_test.rb"
+  end
+
   def test_http_new_style_is_ignored
     path = "test/controllers/posts_controller_test.rb"
     assert_no_offense "HttpPositionalArguments", "get :show, params: { id: 1 }\n", path: path

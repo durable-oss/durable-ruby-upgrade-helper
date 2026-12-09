@@ -1,6 +1,12 @@
 # Changelog
 
 ## [Unreleased]
+- Fixed: HttpPositionalArguments wrapped the third argument of an
+  integration test request (`get "/admin", {}, { "HTTP_..." => x }`) as
+  `session:`; integration tests take headers there, so it is now
+  `headers:`. A `nil` params argument (`get "/admin", nil, {...}`) is now
+  detected and dropped, and integration tests may name the path with any
+  expression (`get posts_path, {...}`).
 - Standalone Linux x86_64 executable, built with Tebako and attached to each
   GitHub release, and a container image at
   `ghcr.io/durable-oss/durable-ruby-upgrade-helper`. Neither needs Ruby, so a

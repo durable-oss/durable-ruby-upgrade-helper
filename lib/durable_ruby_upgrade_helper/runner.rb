@@ -72,6 +72,7 @@ module DurableRubyUpgradeHelper
     # @param source [String]
     # @param path [String] display path, also matched against rule file patterns
     # @return [FileResult]
+    # @raise [RuleError] if a rule raises
     def process_source(source, path: "app/models/example.rb")
       inspect_source(source, path: path, relative_path: path.delete_prefix("/"))
     end
@@ -129,6 +130,8 @@ module DurableRubyUpgradeHelper
       return FileResult.new(path: path, error: "not valid UTF-8; skipped") unless source.valid_encoding?
 
       inspect_source(source, path: path, relative_path: relative)
+    rescue RuleError => e
+      FileResult.new(path: path, original_source: source, error: "#{e.message}; skipped", rule_error: e)
     end
 
     # Parses, inspects, and (when fixing) corrects one source string in memory.

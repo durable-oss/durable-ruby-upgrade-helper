@@ -15,6 +15,8 @@ module DurableRubyUpgradeHelper
     attr_reader :corrected_source
     # @return [String, nil] why the file was skipped or only partly fixed
     attr_reader :error
+    # @return [RuleError, nil] the rule failure that made the run skip the file
+    attr_reader :rule_error
 
     # @param path [String]
     # @param offenses [Array<Offense>]
@@ -23,8 +25,9 @@ module DurableRubyUpgradeHelper
     # @param original_source [String, nil]
     # @param corrected_source [String, nil]
     # @param error [String, nil]
+    # @param rule_error [RuleError, nil]
     def initialize(path:, offenses: [], remaining: offenses, corrected: [], original_source: nil,
-                   corrected_source: nil, error: nil)
+                   corrected_source: nil, error: nil, rule_error: nil)
       @path = path
       @offenses = offenses
       @remaining = remaining
@@ -32,6 +35,7 @@ module DurableRubyUpgradeHelper
       @original_source = original_source
       @corrected_source = corrected_source
       @error = error
+      @rule_error = rule_error
     end
 
     # @return [Integer] how many offenses the fixes removed
@@ -129,6 +133,11 @@ module DurableRubyUpgradeHelper
     # @return [Array<FileResult>]
     def errors
       files.select(&:error)
+    end
+
+    # @return [Array<FileResult>] files skipped because a rule failed
+    def rule_errors
+      files.select(&:rule_error)
     end
 
     # @return [Boolean] whether the code is clean after this run

@@ -140,7 +140,7 @@ works out fixes; nothing is written until you pass the report to
 
 ```ruby
 report = DurableRubyUpgradeHelper::Runner.new(paths: ["."], fix: :safe).run
-DurableRubyUpgradeHelper::Writer.write(report)
+DurableRubyUpgradeHelper::Writer.write(report) if report.rule_errors.empty?
 ```
 
 ## Configuration
@@ -193,7 +193,7 @@ DurableRubyUpgradeHelper::Runner.new(paths: [dir], root: dir, config: config, re
 | --- | --- |
 | 0 | No offenses remain (after fixing, with `--fix`) |
 | 1 | Offenses remain |
-| 2 | Bad option, config file, rule name, or path; nothing was checked |
+| 2 | Bad option, config file, rule name, or path (nothing was checked); or a rule failed on some file (a bug: that file was skipped, the others were checked and fixed) |
 
 ## Writing rules
 

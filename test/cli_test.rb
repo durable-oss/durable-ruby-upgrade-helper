@@ -200,6 +200,33 @@ class CLITest < Minitest::Test
     FileUtils.rm_rf(outside)
   end
 
+  def test_failing_rule_skips_its_file_and_exits_two
+    FileUtils.mkdir_p("#{@dir}/upgrade_rules")
+    File.write("#{@dir}/upgrade_rules/boom.rb", <<~RUBY)
+      module DurableRubyUpgradeHelper
+        module Rules
+          module Custom
+            class Boom < Rule
+              summary "Explodes on boom."
+              deprecated "1.0"
+              def on_call(node)
+                raise "kaboom" if node.name == :boom
+              end
+            end
+          end
+        end
+      end
+    RUBY
+    File.write("#{@dir}/app/models/broken.rb", "boom\nbefore_filter :x\n")
+    status, out, err = cli("--fix", "--require", "#{@dir}/upgrade_rules/boom.rb")
+    assert_equal 2, status
+    assert_includes out, "Custom/Boom failed at #{@dir}/app/models/broken.rb:1: RuntimeError: kaboom; skipped"
+    assert_includes err, "This is a bug"
+    # The failing file is untouched; the others are still fixed.
+    assert_equal "boom\nbefore_filter :x\n", File.read("#{@dir}/app/models/broken.rb")
+    assert_includes File.read("#{@dir}/app/controllers/posts_controller.rb"), "before_action :login"
+  end
+
   def test_missing_path_stops_before_fixing_anything
     out = StringIO.new
     err = StringIO.new

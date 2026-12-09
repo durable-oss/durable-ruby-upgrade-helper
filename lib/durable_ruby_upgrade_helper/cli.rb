@@ -11,6 +11,7 @@ module DurableRubyUpgradeHelper
     EXIT_CLEAN = 0
     EXIT_OFFENSES = 1
     EXIT_ERROR = 2
+    BUG_REPORT_URL = "https://github.com/durable-oss/durable-ruby-upgrade-helper/issues"
 
     # @param argv [Array<String>]
     # @param out [IO]
@@ -49,7 +50,7 @@ module DurableRubyUpgradeHelper
       report = runner.run
       Writer.write(report) if writing?
       output(report)
-      report.clean? ? EXIT_CLEAN : EXIT_OFFENSES
+      exit_status(report)
     rescue OptionParser::ParseError, Error => e
       @err.puts "ruby-upgrade-helper: #{e.message}"
       EXIT_ERROR
@@ -92,6 +93,18 @@ module DurableRubyUpgradeHelper
       list = @options[:scan] || !@options[:fix]
       formatter.new(target_io, color: @options[:color] && !@options[:diff], list_offenses: list,
                                written: writing?).render(report)
+    end
+
+    # A rule that raised is a bug in this tool: say so, and fail the run even
+    # if the files it did inspect are clean.
+    def exit_status(report)
+      failed = report.rule_errors
+      unless failed.empty?
+        @err.puts "ruby-upgrade-helper: skipped #{failed.size} file(s) because a rule failed. " \
+                  "This is a bug; please report it, with the message above, at #{BUG_REPORT_URL}"
+        return EXIT_ERROR
+      end
+      report.clean? ? EXIT_CLEAN : EXIT_OFFENSES
     end
 
     # --removals and --deprecations pick phases; neither or both means all.
@@ -191,7 +204,7 @@ module DurableRubyUpgradeHelper
           @done = true
         end
         o.separator ""
-        o.separator "Exit status: 0 no offenses remain, 1 offenses remain, 2 bad options, config, or path."
+        o.separator "Exit status: 0 no offenses remain, 1 offenses remain, 2 bad option, config, or path, or a rule failed."
       end
     end
   end

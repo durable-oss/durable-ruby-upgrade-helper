@@ -38,6 +38,7 @@ module DurableRubyUpgradeHelper
   autoload :Selection,          "#{__dir__}/durable_ruby_upgrade_helper/selection"
   autoload :Writer,             "#{__dir__}/durable_ruby_upgrade_helper/writer"
   autoload :WriteError,         "#{__dir__}/durable_ruby_upgrade_helper/error"
+  autoload :RuleError,          "#{__dir__}/durable_ruby_upgrade_helper/error"
 
   # Rule classes, one department module per Rails framework
   # (Rules::ActiveRecord, Rules::ActionController, ...).

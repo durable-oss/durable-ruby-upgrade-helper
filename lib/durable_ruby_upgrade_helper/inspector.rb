@@ -17,24 +17,37 @@ module DurableRubyUpgradeHelper
 
     # @param file [SourceFile]
     # @return [Array<Offense>] offenses sorted by position
+    # @raise [RuleError] if a rule raises; the file's other offenses are lost
     def inspect_file(file)
       active = @rules.select { |rule| @config.applies?(rule, file.relative_path) }.map { |rule| rule.new(file) }
       return [] if active.empty?
 
-      dispatch = Hash.new { |hash, key| hash[key] = [] }
-      active.each { |rule| rule.class.node_types.each { |type| dispatch[type] << rule } }
-      handlers = dispatch.to_h { |type, rules| [type, [rules, :"on_#{type.to_s.delete_suffix("_node")}"]] }
-
-      file.each_node do |node|
-        rules, method = handlers[node.type]
-        rules&.each { |rule| rule.public_send(method, node) }
-      end
-
+      walk(file, handlers(active))
       offenses = active.flat_map(&:offenses).select { |o| in_selection?(o) }
       offenses.sort_by { |o| [o.line, o.column, o.rule_id] }
     end
 
     private
+
+    # { node type => [rules, handler method] }
+    def handlers(active)
+      dispatch = Hash.new { |hash, key| hash[key] = [] }
+      active.each { |rule| rule.class.node_types.each { |type| dispatch[type] << rule } }
+      dispatch.to_h { |type, rules| [type, [rules, :"on_#{type.to_s.delete_suffix("_node")}"]] }
+    end
+
+    def walk(file, handlers)
+      file.each_node do |node|
+        rules, method = handlers[node.type]
+        rules&.each { |rule| dispatch(rule, method, node) }
+      end
+    end
+
+    def dispatch(rule, method, node)
+      rule.public_send(method, node)
+    rescue StandardError => e
+      raise RuleError.new(rule.class.rule_id, rule.file.path, node.location.start_line, e)
+    end
 
     def in_selection?(offense)
       return false if beyond_target?(offense) || removed_before_from?(offense)

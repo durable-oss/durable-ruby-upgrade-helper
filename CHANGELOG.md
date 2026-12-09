@@ -1,8 +1,17 @@
 # Changelog
 
 ## [Unreleased]
+- Security: `--fix` no longer writes through symbolic links found while
+  walking a directory. A link inside the project that pointed outside it got
+  its target rewritten. Links inside scanned directories are now skipped;
+  a link named on the command line is still followed. Gemfile.lock lookups
+  (for rules such as RespondWith and SortedSet) no longer search above the
+  project root.
+- A rule that raises no longer aborts the run. The file it was inspecting is
+  skipped and reported with the rule, line, and exception; the other files
+  are still checked and fixed; the exit status is 2.
 - Fixes are written after every file has been inspected and fixed in
-  memory, so a missing path or bad option no longer leaves some files
+  memory, so an error part way through no longer leaves some files
   rewritten. `Runner#run` no longer writes; call `Writer.write(report)`.
 - Breaking (Ruby API): `Runner.new` takes `fix: :none | :safe | :unsafe` in
   place of `fix:`, `unsafe:`, and `write:`; `Offense#fixable?` takes the same
@@ -15,12 +24,6 @@
   `Registry.all`, `.find`, `.register`, and `.load` still act on
   `Registry.default`. `--require` rules can now be named under the config's
   `rules:`.
-- Security: `--fix` no longer writes through symbolic links found while
-  walking a directory. A link inside the project that pointed outside it got
-  its target rewritten. Links inside scanned directories are now skipped;
-  a link named on the command line is still followed.
-- Security: Gemfile.lock lookups (for rules such as RespondWith and
-  SortedSet) no longer search above the project root.
 - Lockfile lookups are cached per run (`Lockfiles`) instead of for the life
   of the process.
 - Security: a `require:` list in `.ruby-upgrade-helper.yml` no longer loads

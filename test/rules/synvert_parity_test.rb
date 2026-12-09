@@ -222,4 +222,9 @@ class SynvertParityTest < Minitest::Test
     assert_fix "KernelOpenUri", "open(\"https://example.com\").read\n", "URI.open(\"https://example.com\").read\n"
     assert_no_offense "KernelOpenUri", "open(path)\nFile.open(\"http://x\")\n"
   end
+
+  def test_ujs_to_turbo_keeps_string_data_keys_quoted
+    assert_fix "UjsToTurbo", "link_to \"x\", y, data: { \"confirm\" => \"Sure?\" }\n",
+               "link_to \"x\", y, data: { \"turbo_confirm\" => \"Sure?\" }\n", unsafe: true
+  end
 end

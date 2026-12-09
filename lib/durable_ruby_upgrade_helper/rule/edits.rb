@@ -9,16 +9,11 @@ module DurableRubyUpgradeHelper
 
       private
 
-      # Rewrites a symbol key, keeping its style (+key:+, +:key =>+, +"key":+).
+      # Rewrites a symbol or string key, keeping its style (+key:+, +:key =>+,
+      # +"key":+, +"key" =>+): only the name inside changes.
       def rename_key(correction, assoc, new_name)
         key = assoc.key
-        text = key.slice
-        replacement =
-          if text.start_with?(":") then ":#{new_name}"
-          elsif text.end_with?(":") then "#{new_name}:"
-          else new_name
-          end
-        correction.replace(key, replacement)
+        correction.replace(key.is_a?(Prism::SymbolNode) ? key.value_loc : key.content_loc, new_name)
       end
 
       # Removes one element of a comma-separated list along with its separator.

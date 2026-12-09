@@ -87,4 +87,9 @@ class ActionControllerRulesTest < Minitest::Test
   def test_respond_to_block_is_ignored
     assert_no_offense "RespondWith", "respond_to do |format|\n  format.html\nend\n", path: CONTROLLER
   end
+
+  def test_render_text_keeps_string_key_style
+    assert_fix "RenderText", "render \"text\" => \"ok\"\n", "render \"plain\" => \"ok\"\n", path: CONTROLLER, unsafe: true
+    assert_fix "RenderText", "render \"text\": \"ok\"\n", "render \"plain\": \"ok\"\n", path: CONTROLLER, unsafe: true
+  end
 end

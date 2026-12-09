@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- Fixed: renaming a string hash key dropped its quotes.
+  `render "text" => "ok"` became `render plain => "ok"`, and
+  `data: { "confirm" => ... }` became `data: { turbo_confirm => ... }`.
+  RenderText and UjsToTurbo now keep the key's quoting.
 - Breaking (Ruby API): `Offense.new` takes `location:` (an
   `Offense::Location`) and `lifecycle:` in place of `path:`, `line:`,
   `column:`, `length:`, `snippet:`, `source_line:`, `deprecated_in:`, and

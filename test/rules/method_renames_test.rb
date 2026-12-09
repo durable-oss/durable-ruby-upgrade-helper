@@ -44,10 +44,20 @@ class MethodRenamesTest < Minitest::Test
     assert_no_offense "ActiveSupport/RenamedMethods", "s.downcase\nBenchmark.realtime { }\n"
   end
 
+  def test_benchmark_ms_uses_active_support_benchmark
+    assert_fix "ActiveSupport/RenamedMethods", "Benchmark.ms { work }\n", "Benchmark.ms { work }\n"
+    assert_fix "ActiveSupport/RenamedMethods", "elapsed = Benchmark.ms { work }\n",
+               "elapsed = ActiveSupport::Benchmark.realtime(:float_millisecond) { work }\n", unsafe: true
+    assert_fix "ActiveSupport/RenamedMethods", "::Benchmark.ms(&job)\n",
+               "ActiveSupport::Benchmark.realtime(:float_millisecond, &job)\n", unsafe: true
+    assert_fix "ActiveSupport/RenamedMethods", "Benchmark.ms do\n  work\nend\n",
+               "ActiveSupport::Benchmark.realtime(:float_millisecond) do\n  work\nend\n", unsafe: true
+  end
+
   def test_report_only_entries
     offense = offenses_for("ActiveSupport/RenamedMethods", "Benchmark.ms { work }\n").first
     assert_equal ["8.0", "8.1"], [offense.deprecated_in, offense.removed_in]
-    assert_includes offense.message, "Benchmark.realtime"
+    assert_includes offense.message, "ActiveSupport::Benchmark.realtime(:float_millisecond)"
     assert_nil offenses_for("ActiveSupport/RenamedMethods", "name.mb_chars.upcase\n").first.removed_in
   end
 

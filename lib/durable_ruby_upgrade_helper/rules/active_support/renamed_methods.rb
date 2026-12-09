@@ -42,6 +42,15 @@ module DurableRubyUpgradeHelper
           end
         end
 
+        # Benchmark.ms { ... } => ActiveSupport::Benchmark.realtime(:float_millisecond) { ... }
+        def self.benchmark_realtime(node)
+          call = "ActiveSupport::Benchmark.realtime(:float_millisecond"
+          case node.block
+          when Prism::BlockNode then "#{call}) #{node.block.slice}"
+          when Prism::BlockArgumentNode then "#{call}, #{node.block.slice})"
+          end
+        end
+
         rename :local_constant_names, "constants(false).map(&:to_s)", receiver: :class_like, args: 0,
                                                                       deprecated: "4.0", removed: "4.1"
         rename :local_constants, "constants(false)", receiver: :any, args: 0, deprecated: "5.0", removed: "5.1"
@@ -61,8 +70,10 @@ module DurableRubyUpgradeHelper
         rename :unpack_graphemes, receiver: UNICODE, deprecated: "6.0", removed: "6.1",
                                   hint: "use `string.scan(/\\X/).map(&:codepoints)`"
         rename :direct_descendants, "subclasses", receiver: :class_like, args: 0, deprecated: "7.0"
-        rename :ms, receiver: "Benchmark", deprecated: "8.0", removed: "8.1",
-                    hint: "use `Benchmark.realtime { ... } * 1000`"
+        # Rails 8.0's Benchmark.ms is exactly this; it needs Rails 8.0, hence unsafe.
+        rename :ms, ->(node) { benchmark_realtime(node) },
+               receiver: "Benchmark", deprecated: "8.0", removed: "8.1", fix: :unsafe,
+               hint: "use `ActiveSupport::Benchmark.realtime(:float_millisecond) { ... }` (Rails 8.0+)"
         rename :mb_chars, receiver: :any, args: 0, deprecated: "8.1",
                           hint: "call String methods directly (`upcase`, `unicode_normalize`, ...)"
       end

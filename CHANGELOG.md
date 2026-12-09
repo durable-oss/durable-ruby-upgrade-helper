@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- `Benchmark.ms { ... }` now has a fix (unsafe: it needs Rails 8.0),
+  `ActiveSupport::Benchmark.realtime(:float_millisecond) { ... }`, which is what
+  Rails 8.0 runs. The old advice, `Benchmark.realtime { ... } * 1000`, raises
+  NameError on Rails 8.1, where Active Support no longer loads `benchmark`.
 - Fixed: HttpPositionalArguments wrapped the third argument of an
   integration test request (`get "/admin", {}, { "HTTP_..." => x }`) as
   `session:`; integration tests take headers there, so it is now

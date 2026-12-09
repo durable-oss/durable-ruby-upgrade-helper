@@ -915,8 +915,11 @@ Settings such as default_timezone moved from ActiveRecord::Base to ActiveRecord.
 
 - Kind: deprecation
 - Deprecated in: 7.0
-- Removed in: not removed
+- Removed in: 7.1
 - Fix: safe
+- CHANGELOG:
+  - 7.0 activerecord: Define deprecated delegators for the cattr that were moved out of AR::Base (commit c3f43075a3)
+  - 7.1 activerecord: Remove deprecated ActiveRecord::Base config accessors
 
 ### ActiveStorage/VariantOptions
 

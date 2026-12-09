@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- BaseConfigMoved records that Rails 7.1 removed the deprecated
+  `ActiveRecord::Base` config accessors (it said they still worked), and
+  also covers `index_nested_attribute_errors`, `queues`,
+  `application_record_class`, and `action_on_strict_loading_violation`.
 - `str.mb_chars.normalize(:kd)` (removed in Rails 6.1) is now found and
   fixed to `str.unicode_normalize(:nfkd)`; with no form, the unsafe fix uses
   `:nfkc`, Rails' default. `direct_descendants` is recorded as removed in

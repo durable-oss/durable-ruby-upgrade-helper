@@ -129,6 +129,9 @@ class ActiveRecordRulesTest < Minitest::Test
     assert_fix "BaseConfigMoved", "ActiveRecord::Base.default_timezone = :utc\n",
                "ActiveRecord.default_timezone = :utc\n", path: "config/application.rb"
     assert_no_offense "BaseConfigMoved", "ActiveRecord::Base.logger = x\n", path: "config/application.rb"
+    assert_fix "BaseConfigMoved", "ActiveRecord::Base.queues = { a: :b }\n", "ActiveRecord.queues = { a: :b }\n"
+    offense = offenses_for("BaseConfigMoved", "ActiveRecord::Base.default_timezone = :utc\n").first
+    assert_equal ["7.0", "7.1"], [offense.deprecated_in, offense.removed_in]
   end
 
   def test_errors_to_h_and_slice

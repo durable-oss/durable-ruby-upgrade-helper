@@ -503,11 +503,11 @@ Use deliver_now or deliver_later instead of deliver.
 
 - Kind: deprecation
 - Deprecated in: 4.2
-- Removed in: 5.0
+- Removed in: not removed
 - Fix: safe
 - CHANGELOG:
   - 4.2 actionmailer: Add #deliver_later and #deliver_now methods and deprecate #deliver in favor of #deliver_now
-  - 5.0 actionmailer: Remove deprecated deliver and deliver! methods
+  - 5.0 actionmailer: Remove deprecated deliver and deliver! methods (calls now reach Mail::Message)
 
 ### ActiveRecord/SerializedAttributes
 

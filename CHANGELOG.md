@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- DeliverNow no longer claims Rails 5.0 removed mailer `deliver`: the call
+  still sends, through `Mail::Message#deliver`, but skips the mailer's
+  `rescue_from` handlers. It is reported as a 4.2 deprecation that says so.
 - DependenciesPrivateApi no longer reports
   `ActiveSupport::Dependencies.search_for_file`, which still exists in
   Rails 7.0 through 8.1.

@@ -21,6 +21,8 @@ class OtherRulesTest < Minitest::Test
     assert_fix "DeliverNow", "UserMailer.welcome(u).deliver\n", "UserMailer.welcome(u).deliver_now\n"
     assert_fix "DeliverNow", "Admin::ReportMailer.daily.deliver!\n", "Admin::ReportMailer.daily.deliver_now!\n"
     assert_no_offense "DeliverNow", "package.deliver\n"
+    offense = offenses_for("DeliverNow", "UserMailer.welcome(u).deliver\n", target: "rails=8.1").first
+    assert_equal ["4.2", nil], [offense.deprecated_in, offense.removed_in]
   end
 
   def test_secrets

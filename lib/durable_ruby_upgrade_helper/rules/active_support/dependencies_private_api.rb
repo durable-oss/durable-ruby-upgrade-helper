@@ -4,13 +4,14 @@ module DurableRubyUpgradeHelper
   module Rules
     module ActiveSupport
       # The classic autoloader's ActiveSupport::Dependencies API was removed in Rails 7.0.
+      # (search_for_file survives as a private helper of require_dependency, so it is not listed.)
       class DependenciesPrivateApi < Rule
         deprecated "7.0"
         removed "7.0"
         summary "Stop using ActiveSupport::Dependencies' classic-autoloader API."
         autocorrect :safe
 
-        REMOVED = %i[load_missing_constant search_for_file mechanism mechanism= autoloaded_constants
+        REMOVED = %i[load_missing_constant mechanism mechanism= autoloaded_constants
                      remove_unloadable_constants! loadable_constants_for_path qualified_const_defined? autoload_module!
                      depend_on require_or_load load? unloadable explicitly_unloadable_constants].freeze
         SIMPLE = [Prism::StringNode, Prism::SymbolNode, Prism::LocalVariableReadNode, Prism::InstanceVariableReadNode].freeze

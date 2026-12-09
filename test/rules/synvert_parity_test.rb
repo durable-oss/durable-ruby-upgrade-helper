@@ -208,6 +208,7 @@ class SynvertParityTest < Minitest::Test
     assert_fix "DependenciesPrivateApi", "ActiveSupport::Dependencies.safe_constantize(\"A\" + b)\n",
                "(\"A\" + b).safe_constantize\n"
     assert_no_fix "DependenciesPrivateApi", "ActiveSupport::Dependencies.load_missing_constant(A, :B)\n"
+    assert_no_offense "DependenciesPrivateApi", "ActiveSupport::Dependencies.search_for_file(\"post\")\n"
   end
 
   def test_variant_options

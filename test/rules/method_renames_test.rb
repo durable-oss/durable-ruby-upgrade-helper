@@ -14,6 +14,14 @@ class MethodRenamesTest < Minitest::Test
                       "[1, 1].uniq\nnames.uniq\nUser.pluck(:x).uniq\nitems.select { _1 }.uniq\nITEMS.uniq\nfoo.scoped\n"
   end
 
+  def test_uniq_on_association_and_scope_chains
+    assert_fix "ActiveRecord/RenamedMethods", "approved_comments.select(:author_name).uniq.map(&:author_name)\n",
+               "approved_comments.select(:author_name).distinct.map(&:author_name)\n", unsafe: true
+    assert_fix "ActiveRecord/RenamedMethods", "post.comments.where(ok: true).uniq\n@tags.joins(:posts).uniq\n",
+               "post.comments.where(ok: true).distinct\n@tags.joins(:posts).distinct\n", unsafe: true
+    assert_no_offense "ActiveRecord/RenamedMethods", "opts.merge(a: 1).uniq\nitems.select.uniq\nlist.select(&:ok?).uniq\n"
+  end
+
   def test_connection_handler_methods
     assert_fix "ActiveRecord/RenamedMethods", "ActiveRecord::Base.clear_active_connections!\n",
                "ActiveRecord::Base.connection_handler.clear_active_connections!\n"

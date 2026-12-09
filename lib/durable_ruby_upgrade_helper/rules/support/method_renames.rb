@@ -112,11 +112,17 @@ module DurableRubyUpgradeHelper
           !name.nil? && name.split("::").last.match?(/\A[A-Z][a-z]/)
         end
 
+        # A relation chain: Post.where(...), or where/joins/select(:col)/...
+        # called on anything (an association, a scope, a variable), since
+        # only Active Record has those. merge and a bare select also belong to
+        # Hash or Enumerable, so they count only on a relation.
         def relation?(node)
           return class_constant?(node) unless node.is_a?(Prism::CallNode)
           return false if node.block # select { }, where.not.each { }, ...
+          return false unless RELATION_METHODS.include?(node.name)
 
-          RELATION_METHODS.include?(node.name) && (node.receiver.nil? || relation?(node.receiver) || node.name == :not)
+          shared = node.name == :merge || (node.name == :select && node.arguments.nil?)
+          !shared || node.receiver.nil? || relation?(node.receiver)
         end
 
         def report(entry, node)

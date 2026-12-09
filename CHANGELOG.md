@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- `uniq` (removed in Rails 5.1) is found on relation chains that start from
+  an association, scope, or variable, such as
+  `approved_comments.select(:author_name).uniq`, not only from a model class.
 - UjsToTurbo moves `button_to`'s `data: { confirm: }` to
   `form: { data: { turbo_confirm: } }`, where Turbo reads it.
 - DeliverNow no longer claims Rails 5.0 removed mailer `deliver`: the call

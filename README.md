@@ -134,6 +134,15 @@ report = DurableRubyUpgradeHelper::Runner.new(paths: ["app", "config"], target: 
 report.offenses.each { |o| puts "#{o.path}:#{o.line} #{o.rule_id} #{o.message}" }
 ```
 
+`fix:` is `:none` (the default), `:safe`, or `:unsafe`. The runner only
+works out fixes; nothing is written until you pass the report to
+`Writer.write`:
+
+```ruby
+report = DurableRubyUpgradeHelper::Runner.new(paths: ["."], fix: :safe).run
+DurableRubyUpgradeHelper::Writer.write(report)
+```
+
 ## Configuration
 
 Configure a project with `.ruby-upgrade-helper.yml` at its root:

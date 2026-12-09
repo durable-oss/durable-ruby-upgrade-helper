@@ -3,12 +3,14 @@
 require "prism"
 require_relative "durable_ruby_upgrade_helper/version"
 
-# Scans Rails applications for code patterns that are deprecated or removed in
-# newer Rails releases and, where a mechanical rewrite exists, fixes them.
+# Scans Ruby and Rails projects for code that newer releases of Ruby, Rails,
+# or other gems deprecate or remove and, where a mechanical rewrite exists,
+# fixes it.
 #
-# @example Scan and fix a project from Ruby
-#   report = DurableRubyUpgradeHelper::Runner.new(paths: ["."], fix: true).run
+# @example Scan a project, then write the safe fixes
+#   report = DurableRubyUpgradeHelper::Runner.new(paths: ["."], fix: :safe).run
 #   report.offense_count # => 12
+#   DurableRubyUpgradeHelper::Writer.write(report)
 module DurableRubyUpgradeHelper
   autoload :Error,              "#{__dir__}/durable_ruby_upgrade_helper/error"
   autoload :ConfigurationError, "#{__dir__}/durable_ruby_upgrade_helper/error"
@@ -34,6 +36,8 @@ module DurableRubyUpgradeHelper
   autoload :Formatters,         "#{__dir__}/durable_ruby_upgrade_helper/formatters"
   autoload :Lockfiles,          "#{__dir__}/durable_ruby_upgrade_helper/lockfiles"
   autoload :Selection,          "#{__dir__}/durable_ruby_upgrade_helper/selection"
+  autoload :Writer,             "#{__dir__}/durable_ruby_upgrade_helper/writer"
+  autoload :WriteError,         "#{__dir__}/durable_ruby_upgrade_helper/error"
 
   # Rule classes, one department module per Rails framework
   # (Rules::ActiveRecord, Rules::ActionController, ...).

@@ -67,6 +67,26 @@ class CoreTest < Minitest::Test
     end
   end
 
+  def test_fix_levels
+    assert_raises(ArgumentError) { Runner.new(paths: [], config: Config.new, fix: true) }
+    source = "File.exists?(\"x\")\nuser.trust\n"
+    counts = %i[none safe unsafe].map do |level|
+      result = Runner.new(paths: [], config: Config.new, fix: level).process_source(source, path: "app/x.rb")
+      result.offenses.count { |o| result.corrected?(o) }
+    end
+    assert_equal [0, 1, 2], counts
+  end
+
+  def test_runner_writes_nothing_until_asked
+    Dir.mktmpdir do |dir|
+      File.write("#{dir}/a.rb", "File.exists?(\"x\")\n")
+      report = Runner.new(paths: [dir], root: dir, config: Config.new, fix: :safe).run
+      assert_equal "File.exists?(\"x\")\n", File.read("#{dir}/a.rb")
+      assert_equal ["#{dir}/a.rb"], Writer.write(report)
+      assert_equal "File.exist?(\"x\")\n", File.read("#{dir}/a.rb")
+    end
+  end
+
   def test_register_rejects_conflicting_ids
     impostor = Class.new(Rule) { rule_id("ActionController/FilterToAction") }
     assert_raises(ConfigurationError) { Registry.default.dup.register(impostor) }

@@ -1,16 +1,20 @@
 # frozen_string_literal: true
 
 module DurableRubyUpgradeHelper
-  # Finds files, inspects them, and optionally fixes them.
+  # Finds files, inspects them, and works out their fixes in memory. It
+  # writes nothing: pass the {Report} to {Writer.write} for that.
   #
   # @example Report only
   #   report = Runner.new(paths: ["app"]).run
   # @example Fix safe offenses and write files
-  #   report = Runner.new(paths: ["."], fix: true).run
+  #   report = Runner.new(paths: ["."], fix: :safe).run
+  #   Writer.write(report)
   class Runner
     # Passes per file; a fix can expose or unblock another.
     MAX_PASSES = 10
     INCLUDE_GLOB = "**/{*.rb,*.rake,*.ru,*.gemfile,*.erb,Gemfile,Rakefile}"
+    # Which fixes a run applies: none, only safe ones, or safe and unsafe ones.
+    FIX_LEVELS = %i[none safe unsafe].freeze
 
     # @return [Array<Class<Rule>>] the rules this run uses
     attr_reader :rules
@@ -20,22 +24,20 @@ module DurableRubyUpgradeHelper
     # @param paths [Array<String>] files or directories to inspect. Inside a
     #   directory, symbolic links are skipped; a link named here is followed.
     # @param root [String] project root, for config, Gemfile.lock, and relative paths
-    # @param fix [Boolean] apply automatic fixes
-    # @param unsafe [Boolean] also apply fixes that may change behavior
-    # @param write [Boolean] write fixed files to disk (false for --diff)
+    # @param fix [Symbol] one of {FIX_LEVELS}
     # @param config [Config, nil] defaults to the root's .ruby-upgrade-helper.yml
     # @param registry [Registry, nil] rules to choose from; defaults to {Registry.default}
     # @param selection [Hash] options for {Selection#initialize}: +target+,
     #   +from+, +only+, +except+, +modernize+, +phases+. The config's
     #   target, from, and modernize fill in what these leave open.
     # @raise [ConfigurationError] for bad config or unknown rules
-    def initialize(paths: ["."], root: Dir.pwd, fix: false, unsafe: false, write: true, config: nil, registry: nil,
-                   **selection)
+    # @raise [ArgumentError] for an unknown fix level
+    def initialize(paths: ["."], root: Dir.pwd, fix: :none, config: nil, registry: nil, **selection)
+      raise ArgumentError, "fix: must be one of #{FIX_LEVELS.join(", ")}, not #{fix.inspect}" unless FIX_LEVELS.include?(fix)
+
       @paths = paths
       @root = File.expand_path(root)
       @fix = fix
-      @unsafe = unsafe
-      @write = write
       @registry = registry || Registry.default
       @config = config || Config.load(root: @root, registry: @registry)
       @selection = Selection.new(**selection).under(@config)
@@ -47,15 +49,14 @@ module DurableRubyUpgradeHelper
     end
 
     # @return [Report]
-    # @raise [ConfigurationError] if a path does not exist; raised before any
-    #   file is read or written
+    # @raise [ConfigurationError] if a path does not exist
     def run
       missing = @paths.reject { |path| File.exist?(path) }
       raise ConfigurationError, "no such file or directory: #{missing.join(", ")}" unless missing.empty?
 
       results = each_file.map { |path, relative| process(path, relative) }
       Report.new(files: results, rules: rules, current: @current, at: evaluated_versions,
-                 target: @selection.target, from: @selection.from, fix: @fix, write: @write)
+                 target: @selection.target, from: @selection.from, fix: @fix)
     end
 
     # The versions phases are judged against, by subject: the target when
@@ -127,18 +128,16 @@ module DurableRubyUpgradeHelper
       source = File.read(path, encoding: "UTF-8")
       return FileResult.new(path: path, error: "not valid UTF-8; skipped") unless source.valid_encoding?
 
-      result = inspect_source(source, path: path, relative_path: relative)
-      File.write(path, result.corrected_source) if @fix && @write && result.changed?
-      result
+      inspect_source(source, path: path, relative_path: relative)
     end
 
-    # Parses, inspects, and (with fix) corrects one source string in memory.
+    # Parses, inspects, and (when fixing) corrects one source string in memory.
     def inspect_source(source, path:, relative_path:)
       file = SourceFile.new(source, path: path, relative_path: relative_path, lockfiles: @lockfiles)
       return FileResult.new(path: path, original_source: source, error: syntax_error(file)) unless file.valid?
 
       offenses = @inspector.inspect_file(file)
-      return FileResult.new(path: path, offenses: offenses, original_source: source) unless @fix
+      return FileResult.new(path: path, offenses: offenses, original_source: source) if @fix == :none
 
       fix_source(file, offenses)
     end
@@ -149,7 +148,7 @@ module DurableRubyUpgradeHelper
       error = nil
 
       MAX_PASSES.times do
-        fixable = current_offenses.select { |o| o.fixable?(unsafe: @unsafe) }
+        fixable = current_offenses.select { |o| o.fixable?(@fix) }
         break if fixable.empty?
 
         candidate, = Corrector.apply(current, fixable)
@@ -165,20 +164,21 @@ module DurableRubyUpgradeHelper
         current_offenses = @inspector.inspect_file(parsed)
       end
 
-      mark_corrected(offenses, current_offenses)
       FileResult.new(path: file.path, offenses: offenses, remaining: current_offenses,
+                     corrected: corrected_offenses(offenses, current_offenses),
                      original_source: file.source, corrected_source: current, error: error)
     end
 
     # An original offense counts as corrected when it was fixable and nothing
     # matching it (same rule, same source text) survives.
-    def mark_corrected(original, remaining)
+    def corrected_offenses(original, remaining)
       left = remaining.map(&:match_key).tally
-      original.each do |offense|
+      original.select do |offense|
         if left[offense.match_key].to_i.positive?
           left[offense.match_key] -= 1
+          false
         else
-          offense.corrected = offense.fixable?(unsafe: @unsafe)
+          offense.fixable?(@fix)
         end
       end
     end

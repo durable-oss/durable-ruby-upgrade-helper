@@ -1,6 +1,14 @@
 # Changelog
 
 ## [Unreleased]
+- Fixes are written after every file has been inspected and fixed in
+  memory, so a missing path or bad option no longer leaves some files
+  rewritten. `Runner#run` no longer writes; call `Writer.write(report)`.
+- Breaking (Ruby API): `Runner.new` takes `fix: :none | :safe | :unsafe` in
+  place of `fix:`, `unsafe:`, and `write:`; `Offense#fixable?` takes the same
+  level. `Offense#corrected` is gone: use `FileResult#corrected?(offense)`.
+  JSON output reports `metadata.fix` as `"none"`, `"safe"`, or `"unsafe"`,
+  and `metadata.write` is true only when fixes were written.
 - Rules loaded with `--require` or a trusted config's `require:` go into a
   per-run copy of the registry (`Registry.default.dup`) and no longer stay
   registered for later runs in the same process. `Registry` is now a class;

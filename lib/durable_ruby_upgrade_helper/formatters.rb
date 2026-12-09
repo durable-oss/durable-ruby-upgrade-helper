@@ -21,10 +21,12 @@ module DurableRubyUpgradeHelper
       # @param io [IO]
       # @param color [Boolean]
       # @param list_offenses [Boolean] print each offense, not just the summary
-      def initialize(io, color: false, list_offenses: true)
+      # @param written [Boolean] whether the fixes were written to disk
+      def initialize(io, color: false, list_offenses: true, written: true)
         @io = io
         @color = color
         @list_offenses = list_offenses
+        @written = written
       end
 
       # @param report [Report]
@@ -57,7 +59,7 @@ module DurableRubyUpgradeHelper
 
         file.offenses.each do |offense|
           @io.puts "#{paint(file.path, :cyan)}:#{offense.line}:#{offense.column}: " \
-                   "#{phase(offense)} #{status(offense)}#{paint(offense.rule_id, :bold)}: #{offense.message} " \
+                   "#{phase(offense)} #{status(file, offense)}#{paint(offense.rule_id, :bold)}: #{offense.message} " \
                    "#{paint("(#{offense.lifecycle})", :dim)}"
           @io.puts "  #{offense.source_line}"
           @io.puts "  #{" " * (offense.column - 1)}#{"^" * offense.length}"
@@ -72,8 +74,8 @@ module DurableRubyUpgradeHelper
         paint(label, color)
       end
 
-      def status(offense)
-        if offense.corrected then paint("[Corrected] ", :green)
+      def status(file, offense)
+        if file.corrected?(offense) then paint("[Corrected] ", :green)
         elsif offense.correctable? && offense.safe? then paint("[Correctable] ", :yellow)
         elsif offense.correctable? then paint("[Unsafe correctable] ", :yellow)
         else ""
@@ -91,11 +93,11 @@ module DurableRubyUpgradeHelper
           end
           line << " (#{parts.join(", ")})"
         end
-        if report.fix
-          verb = report.write ? "corrected" : "fixable"
+        if report.fixing?
+          verb = @written ? "corrected" : "fixable"
           line << ", #{report.corrected_count} #{verb}, #{report.remaining_count} remaining"
           changed = plural(report.changed_files.size, "file")
-          line << (report.write ? "; #{changed} changed" : "; #{changed} would change (nothing written)")
+          line << (@written ? "; #{changed} changed" : "; #{changed} would change (nothing written)")
         else
           safe = report.offenses.count { |o| o.correctable? && o.safe? }
           unsafe = report.offenses.count { |o| o.correctable? && !o.safe? }
@@ -118,8 +120,10 @@ module DurableRubyUpgradeHelper
     # Machine-readable output.
     class Json
       # @param io [IO]
-      def initialize(io, **)
+      # @param written [Boolean] whether the fixes were written to disk
+      def initialize(io, written: true, **)
         @io = io
+        @written = written
       end
 
       # @param report [Report]
@@ -129,17 +133,22 @@ module DurableRubyUpgradeHelper
           metadata: {
             version: VERSION, current: report.current.slice(report.subjects).to_h, at: report.at.to_h,
             target: report.target.to_h, from: report.from.to_h,
-            fix: report.fix, write: report.write, rules: report.rules.map(&:rule_id)
+            fix: report.fix, write: report.fixing? && @written, rules: report.rules.map(&:rule_id)
           },
-          files: report.files.map do |file|
-            { path: file.path, error: file.error, changed: file.changed?, offenses: file.offenses.map { |o| o.to_h(report.at) } }
-          end,
+          files: report.files.map { |file| file_hash(file, report.at) },
           summary: {
             files: report.files.size, offenses: report.offense_count, phases: report.phase_counts,
             corrected: report.corrected_count, remaining: report.remaining_count,
             changed_files: report.changed_files.size, errors: report.errors.size
           }
         )
+      end
+
+      private
+
+      def file_hash(file, versions)
+        offenses = file.offenses.map { |o| o.to_h(versions).merge(corrected: file.corrected?(o)) }
+        { path: file.path, error: file.error, changed: file.changed?, offenses: offenses }
       end
     end
   end

@@ -77,7 +77,7 @@ class MethodRenamesTest < Minitest::Test
 
   # An offense with a fix that --fix leaves alone.
   def assert_no_fix_safe(rule_id, source, path: "app/models/example.rb")
-    result = runner(rule_id, fix: true).process_source(source, path: path)
+    result = runner(rule_id, fix: :safe).process_source(source, path: path)
     refute_empty result.offenses
     assert_equal source, result.corrected_source
   end

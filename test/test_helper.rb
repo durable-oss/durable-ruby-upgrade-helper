@@ -25,14 +25,14 @@ module Minitest
 
     # Asserts that fixing +source+ with +rule_id+ yields +expected+.
     def assert_fix(rule_id, source, expected, path: "app/models/example.rb", unsafe: false)
-      result = runner(rule_id, fix: true, unsafe: unsafe).process_source(source, path: path)
+      result = runner(rule_id, fix: unsafe ? :unsafe : :safe).process_source(source, path: path)
       assert_nil result.error
       assert_equal expected, result.corrected_source
     end
 
     # Asserts that +rule_id+ reports +source+ but leaves it unchanged under --fix-unsafe.
     def assert_no_fix(rule_id, source, path: "app/models/example.rb")
-      result = runner(rule_id, fix: true, unsafe: true).process_source(source, path: path)
+      result = runner(rule_id, fix: :unsafe).process_source(source, path: path)
       refute_empty result.offenses, "expected an offense"
       assert_equal source, result.corrected_source
     end

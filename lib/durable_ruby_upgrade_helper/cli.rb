@@ -42,13 +42,12 @@ module DurableRubyUpgradeHelper
       registry.load(*@options[:requires]) if @options[:requires]
       config = Config.load(root: File.expand_path(root), path: @options[:config], trust: @options[:trust_config],
                            registry: registry)
-      runner = Runner.new(
-        paths: paths, root: root, config: config, registry: registry,
-        fix: @options[:fix], unsafe: @options[:unsafe], write: !@options[:diff], **selection
-      )
+      runner = Runner.new(paths: paths, root: root, config: config, registry: registry, fix: fix_level,
+                          **selection)
       return list_rules(runner.rules) if @options[:list]
 
       report = runner.run
+      Writer.write(report) if writing?
       output(report)
       report.clean? ? EXIT_CLEAN : EXIT_OFFENSES
     rescue OptionParser::ParseError, Error => e
@@ -63,6 +62,17 @@ module DurableRubyUpgradeHelper
       return false if ENV.fetch("NO_COLOR", "") != ""
 
       out.respond_to?(:tty?) && out.tty?
+    end
+
+    def fix_level
+      return :none unless @options[:fix]
+
+      @options[:unsafe] ? :unsafe : :safe
+    end
+
+    # --diff shows the fixes instead of writing them.
+    def writing?
+      @options[:fix] && !@options[:diff]
     end
 
     def selection
@@ -80,7 +90,8 @@ module DurableRubyUpgradeHelper
       formatter = Formatters.fetch(@options[:format])
       target_io = @options[:diff] && @options[:format] == "text" ? @err : @out
       list = @options[:scan] || !@options[:fix]
-      formatter.new(target_io, color: @options[:color] && !@options[:diff], list_offenses: list).render(report)
+      formatter.new(target_io, color: @options[:color] && !@options[:diff], list_offenses: list,
+                               written: writing?).render(report)
     end
 
     # --removals and --deprecations pick phases; neither or both means all.

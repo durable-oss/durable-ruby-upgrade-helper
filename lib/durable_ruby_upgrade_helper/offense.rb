@@ -25,8 +25,6 @@ module DurableRubyUpgradeHelper
     attr_reader :deprecated_in
     # @return [String, nil] version (of {#subject}) that removed it, if any
     attr_reader :removed_in
-    # @return [Boolean] whether a fix was written (or would be, under --diff)
-    attr_accessor :corrected
 
     # @param rule [Class<Rule>]
     # @param path [String]
@@ -51,7 +49,6 @@ module DurableRubyUpgradeHelper
       @deprecated_in = deprecated_in || rule.deprecated_in
       @removed_in = removed_in
       @safe = safe
-      @corrected = false
     end
 
     # @return [String] what the versions are versions of: "ruby", "rails", or a gem name
@@ -86,10 +83,12 @@ module DurableRubyUpgradeHelper
       @safe.nil? ? rule.safe? : @safe
     end
 
-    # @param unsafe [Boolean] whether unsafe fixes are allowed
-    # @return [Boolean] whether the fix may be applied under the given mode
-    def fixable?(unsafe: false)
-      correctable? && (safe? || unsafe)
+    # @param level [Symbol] the fixes a run applies, one of {Runner::FIX_LEVELS}
+    # @return [Boolean] whether a run at that level applies this offense's fix
+    def fixable?(level)
+      return false unless correctable?
+
+      level == :unsafe || (level == :safe && safe?)
     end
 
     # @return [Array] key used to match this offense with one found after fixing
@@ -111,8 +110,7 @@ module DurableRubyUpgradeHelper
         column: column,
         message: message,
         correctable: correctable?,
-        safe: safe?,
-        corrected: corrected
+        safe: safe?
       }
     end
   end

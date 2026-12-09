@@ -9,4 +9,7 @@ module DurableRubyUpgradeHelper
 
   # Raised when a rule name given on the command line or in configuration is unknown.
   class UnknownRuleError < ConfigurationError; end
+
+  # Raised when a fixed file cannot be written.
+  class WriteError < Error; end
 end

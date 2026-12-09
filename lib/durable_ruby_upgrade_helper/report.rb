@@ -19,16 +19,30 @@ module DurableRubyUpgradeHelper
     # @param path [String]
     # @param offenses [Array<Offense>]
     # @param remaining [Array<Offense>]
+    # @param corrected [Array<Offense>] those of +offenses+ the fixes removed
     # @param original_source [String, nil]
     # @param corrected_source [String, nil]
     # @param error [String, nil]
-    def initialize(path:, offenses: [], remaining: offenses, original_source: nil, corrected_source: nil, error: nil)
+    def initialize(path:, offenses: [], remaining: offenses, corrected: [], original_source: nil,
+                   corrected_source: nil, error: nil)
       @path = path
       @offenses = offenses
       @remaining = remaining
+      @corrected = corrected.to_h { |offense| [offense, true] }.compare_by_identity
       @original_source = original_source
       @corrected_source = corrected_source
       @error = error
+    end
+
+    # @return [Integer] how many offenses the fixes removed
+    def corrected_count
+      @corrected.size
+    end
+
+    # @param offense [Offense] one of {#offenses}
+    # @return [Boolean] whether a fix removed it (or would, when nothing is written)
+    def corrected?(offense)
+      @corrected.key?(offense)
     end
 
     # @return [Boolean] whether fixing changed the file
@@ -51,10 +65,8 @@ module DurableRubyUpgradeHelper
     attr_reader :at
     # @return [Array<Class<Rule>>] rules that ran
     attr_reader :rules
-    # @return [Boolean]
+    # @return [Symbol] the fixes applied, one of {Runner::FIX_LEVELS}
     attr_reader :fix
-    # @return [Boolean]
-    attr_reader :write
 
     # @param files [Array<FileResult>]
     # @param rules [Array<Class<Rule>>]
@@ -62,10 +74,9 @@ module DurableRubyUpgradeHelper
     # @param target [Versions]
     # @param from [Versions]
     # @param at [Versions]
-    # @param fix [Boolean]
-    # @param write [Boolean]
+    # @param fix [Symbol] one of {Runner::FIX_LEVELS}
     def initialize(files:, rules:, current: Versions.new, at: Versions.new, target: Versions.new,
-                   from: Versions.new, fix: false, write: true)
+                   from: Versions.new, fix: :none)
       @files = files
       @rules = rules
       @current = current
@@ -73,7 +84,11 @@ module DurableRubyUpgradeHelper
       @from = from
       @at = at
       @fix = fix
-      @write = write
+    end
+
+    # @return [Boolean] whether the run worked out fixes
+    def fixing?
+      fix != :none
     end
 
     # @return [Array<String>] subjects of the rules that ran, Ruby first
@@ -98,7 +113,7 @@ module DurableRubyUpgradeHelper
 
     # @return [Integer]
     def corrected_count
-      offenses.count(&:corrected)
+      files.sum(&:corrected_count)
     end
 
     # @return [Integer] offenses left in the code after this run

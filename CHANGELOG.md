@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- `str.mb_chars.normalize(:kd)` (removed in Rails 6.1) is now found and
+  fixed to `str.unicode_normalize(:nfkd)`; with no form, the unsafe fix uses
+  `:nfkc`, Rails' default. `direct_descendants` is recorded as removed in
+  Rails 7.1, not still deprecated.
 - `Benchmark.ms { ... }` now has a fix (unsafe: it needs Rails 8.0),
   `ActiveSupport::Benchmark.realtime(:float_millisecond) { ... }`, which is what
   Rails 8.0 runs. The old advice, `Benchmark.realtime { ... } * 1000`, raises

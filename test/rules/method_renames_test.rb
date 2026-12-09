@@ -54,6 +54,22 @@ class MethodRenamesTest < Minitest::Test
                "ActiveSupport::Benchmark.realtime(:float_millisecond) do\n  work\nend\n", unsafe: true
   end
 
+  def test_chars_normalize_becomes_unicode_normalize
+    assert_fix "ActiveSupport/RenamedMethods", "text.mb_chars.normalize(:kd).to_s\n", "text.unicode_normalize(:nfkd).to_s\n"
+    assert_fix "ActiveSupport/RenamedMethods", "mb_chars.normalize(:c)\n", "unicode_normalize(:nfc)\n"
+    assert_fix "ActiveSupport/RenamedMethods", "s.mb_chars.normalize\n", "s.mb_chars.normalize\n"
+    assert_fix "ActiveSupport/RenamedMethods", "s.mb_chars.normalize\n", "s.unicode_normalize(:nfkc)\n", unsafe: true
+    assert_no_fix "ActiveSupport/RenamedMethods", "s.mb_chars.normalize(form)\n"
+    assert_no_offense "ActiveSupport/RenamedMethods", "s.normalize(:kd)\nform.normalize\n", target: "rails=6.1"
+    offense = offenses_for("ActiveSupport/RenamedMethods", "s.mb_chars.normalize(:kd)\n").find { |o| o.message.start_with?("`normalize`") }
+    assert_equal ["6.0", "6.1"], [offense.deprecated_in, offense.removed_in]
+  end
+
+  def test_direct_descendants_removal_version
+    offense = offenses_for("ActiveSupport/RenamedMethods", "Post.direct_descendants\n").first
+    assert_equal ["7.0", "7.1"], [offense.deprecated_in, offense.removed_in]
+  end
+
   def test_report_only_entries
     offense = offenses_for("ActiveSupport/RenamedMethods", "Benchmark.ms { work }\n").first
     assert_equal ["8.0", "8.1"], [offense.deprecated_in, offense.removed_in]

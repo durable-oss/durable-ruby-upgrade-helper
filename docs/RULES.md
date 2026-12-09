@@ -397,11 +397,13 @@ Replace renamed or removed Active Support core extensions.
   - 5.1 activesupport: Remove deprecated methods Module.qualified_const_defined?, ...
   - 6.0 activesupport: Rename Module#parent, Module#parents, and Module#parent_name to module_parent, ...
   - 6.0 activesupport: Deprecate ActiveSupport::Multibyte::Unicode#downcase/upcase/swapcase in favor of String#downcase/upcase/swapcase
-  - 6.0 activesupport: Deprecate ActiveSupport::Multibyte::Unicode#normalize in favor of String#unicode_normalize
+  - 6.0 activesupport: Deprecate ActiveSupport::Multibyte::Unicode#normalize and ActiveSupport::Multibyte::Chars#normalize in favor of String#unicode_normalize
   - 6.0 activesupport: Deprecate ActiveSupport::Multibyte::Unicode#pack_graphemes(array) and #unpack_graphemes(string)
   - 6.1 activesupport: Remove deprecated Module#parent_name, Module#parent and Module#parents
+  - 6.1 activesupport: Remove deprecated ActiveSupport::Multibyte::Chars#consumes? and ActiveSupport::Multibyte::Chars#normalize
   - 6.1 activesupport: Remove deprecated ActiveSupport::Multibyte::Unicode.pack_graphemes, ... downcase, upcase and swapcase
   - 7.0 activesupport: ActiveSupport::DescendantsTracker now mostly delegate to Class#descendants on Ruby 3.1 (direct_descendants deprecated)
+  - 7.1 activesupport: DescendantsTracker#direct_descendants removed in 1aa24639f7 (no CHANGELOG entry)
   - 8.0 activesupport: Deprecate Benchmark.ms core extension
   - 8.1 activesupport: Remove deprecated Benchmark.ms method
   - 8.1 activesupport: Deprecate String#mb_chars and ActiveSupport::Multibyte::Chars

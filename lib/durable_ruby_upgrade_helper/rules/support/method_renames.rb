@@ -87,18 +87,24 @@ module DurableRubyUpgradeHelper
         # - :response     +response+ or +@response+ (test responses)
         # - :any          anything, including no receiver
         # - "A::B" / [...] one of these exact constant names
+        # - a Proc        called with the receiver node (or nil); true to match
         def receiver_matches?(constraint, receiver)
           case constraint
           when :any then true
+          when Proc then constraint.call(receiver)
           when :implicit then receiver.nil?
           when :model then receiver.nil? || class_constant?(receiver)
           when :class_like then class_constant?(receiver) || (receiver.is_a?(Prism::CallNode) && receiver.name == :class)
           when :relation then relation?(receiver)
-          when :response
-            (receiver.is_a?(Prism::InstanceVariableReadNode) && receiver.name == :@response) ||
-              (receiver.is_a?(Prism::CallNode) && receiver.name == :response && receiver.receiver.nil?)
+          when :response then response?(receiver)
           else Array(constraint).include?(constant_name(receiver))
           end
+        end
+
+        # +response+ or +@response+ in a test.
+        def response?(node)
+          (node.is_a?(Prism::InstanceVariableReadNode) && node.name == :@response) ||
+            (node.is_a?(Prism::CallNode) && node.name == :response && node.receiver.nil?)
         end
 
         def class_constant?(node)

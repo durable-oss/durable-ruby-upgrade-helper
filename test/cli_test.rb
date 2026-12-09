@@ -182,6 +182,19 @@ class CLITest < Minitest::Test
     assert_includes out, "Custom/NoSleep: No sleep in models."
   end
 
+  def test_fix_skips_symlinks_found_in_directories
+    outside = Dir.mktmpdir
+    File.write("#{outside}/victim.rb", "File.exists?(\"x\")\n")
+    File.symlink("#{outside}/victim.rb", "#{@dir}/app/models/link.rb")
+    File.symlink(outside, "#{@dir}/app/linked_dir")
+    _, out, = cli("--scan", "--fix")
+    refute_includes out, "link.rb"
+    refute_includes out, "linked_dir"
+    assert_equal "File.exists?(\"x\")\n", File.read("#{outside}/victim.rb")
+  ensure
+    FileUtils.rm_rf(outside)
+  end
+
   def test_missing_path_stops_before_fixing_anything
     out = StringIO.new
     err = StringIO.new

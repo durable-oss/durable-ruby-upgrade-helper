@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+- Security: `--fix` no longer writes through symbolic links found while
+  walking a directory. A link inside the project that pointed outside it got
+  its target rewritten. Links inside scanned directories are now skipped;
+  a link named on the command line is still followed.
 - Security: Gemfile.lock lookups (for rules such as RespondWith and
   SortedSet) no longer search above the project root.
 - Lockfile lookups are cached per run (`Lockfiles`) instead of for the life

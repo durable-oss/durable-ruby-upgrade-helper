@@ -217,7 +217,10 @@ rule classes; the test suite fails when RULE_COUNTS.md is out of date.
 ## Security
 
 The tool reads files and, with `--fix`, writes them back in place. Run fixes
-on a clean git checkout so every change can be reviewed and reverted. It runs
+on a clean git checkout so every change can be reviewed and reverted.
+Symbolic links inside the directories it scans are skipped, so a link that
+points outside the project is never read or rewritten; a link you name on the
+command line is followed. Gemfile.lock lookups stop at the project root. It runs
 no code from the project it scans, except rule files you name with
 `--require` or allow with `--trust-config`. See [SECURITY.md](SECURITY.md) to
 report a vulnerability.

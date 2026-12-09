@@ -28,6 +28,7 @@ vulnerabilities:
   or a parsed source file).
 - Reading or writing files outside the paths given on the command line, other
   than the project's config, `Gemfile`, `Gemfile.lock`, and Ruby version files.
+  Symbolic links found while walking a directory are skipped for this reason.
 - A fix that silently changes code other than the offense it reports.
 
 A rule that misses an offense, or reports one wrongly, is a bug rather than a

@@ -15,7 +15,8 @@ module DurableRubyUpgradeHelper
     # @return [Array<Class<Rule>>] the rules this run uses
     attr_reader :rules
 
-    # @param paths [Array<String>] files or directories to inspect
+    # @param paths [Array<String>] files or directories to inspect. Inside a
+    #   directory, symbolic links are skipped; a link named here is followed.
     # @param root [String] project root, for config, Gemfile.lock, and relative paths
     # @param fix [Boolean] apply automatic fixes
     # @param unsafe [Boolean] also apply fixes that may change behavior
@@ -110,19 +111,23 @@ module DurableRubyUpgradeHelper
 
       seen = {}
       @paths.each do |arg|
-        if File.directory?(arg)
-          Dir.glob(INCLUDE_GLOB, base: arg).sort.each do |entry|
-            path = clean_join(arg, entry)
-            relative = relative_path(path)
-            next if @config.excluded?(relative) || seen[path]
+        candidates = File.directory?(arg) ? directory_files(arg) : [arg]
+        candidates.each do |path|
+          next if seen[path]
 
-            seen[path] = true
-            yield path, relative
-          end
-        elsif !seen[arg]
-          seen[arg] = true
-          yield arg, relative_path(arg)
+          seen[path] = true
+          yield path, relative_path(path)
         end
+      end
+    end
+
+    # Files under +dir+ that the config does not exclude. Symbolic links are
+    # skipped: a link inside the project can point outside it, and --fix
+    # would write through it.
+    def directory_files(dir)
+      Dir.glob(INCLUDE_GLOB, base: dir).sort.filter_map do |entry|
+        path = clean_join(dir, entry)
+        path unless File.symlink?(path) || @config.excluded?(relative_path(path))
       end
     end
 

@@ -50,8 +50,15 @@ module DurableRubyUpgradeHelper
       lockfiles.lockfile_for(path)
     end
 
+    # @return [Boolean] whether Bundler governs this file (a Gemfile.lock, or
+    #   a Gemfile not yet bundled)
+    def bundler?
+      lockfiles.bundled?(path)
+    end
+
     # @param name [String] a gem name
-    # @return [Boolean] whether {#lockfile} locks +name+
+    # @return [Boolean] whether {#lockfile} locks +name+ (with no lockfile:
+    #   whether the Gemfile or a gemspec declares it)
     def locked_gem?(name)
       lockfiles.locked?(path, name)
     end

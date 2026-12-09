@@ -8,8 +8,10 @@ module DurableRubyUpgradeHelper
       # only when the Gemfile or gemspec lists it, so `require "csv"` raises
       # LoadError on Ruby 3.4 in an app whose Gemfile.lock lacks csv.
       #
-      # Offenses are skipped when the nearest Gemfile.lock has the gem; for
-      # bundled gems, also when there is no Gemfile.lock (plain `ruby` loads them).
+      # Offenses are skipped when the nearest Gemfile.lock has the gem (with a
+      # Gemfile but no lockfile yet, when the Gemfile or gemspec declares it);
+      # for bundled gems, also when there is no Gemfile at all (plain `ruby`
+      # loads them).
       class ExtractedLibraries < Rule
         subject "ruby"
         deprecated "3.0"
@@ -65,7 +67,7 @@ module DurableRubyUpgradeHelper
           return unless gem && !locked_gem?(gem)
 
           library = LIBRARIES.fetch(gem)
-          return if library.kind == :bundled && !bundler?
+          return if library.kind == :bundled && !file.bundler?
 
           add_offense(node, message: message(feature, gem, library),
                             deprecated_in: library.deprecated, removed_in: library.removed)
@@ -80,10 +82,6 @@ module DurableRubyUpgradeHelper
           first, second = feature.split("/", 3)
           name = first == "net" && second ? "net-#{second}" : first
           name if LIBRARIES.key?(name)
-        end
-
-        def bundler?
-          !file.lockfile.nil?
         end
 
         def message(feature, gem, library)

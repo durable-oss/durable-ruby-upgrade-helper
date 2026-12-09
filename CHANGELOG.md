@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+- An app with a Gemfile but no Gemfile.lock counts as bundled: ExtractedLibraries
+  reports `require "csv"` there unless the Gemfile or a gemspec declares csv.
 - Builder views (`*.builder`) and the ERB in fixture files
   (`fixtures/**/*.yml`) are now scanned and fixed like other Ruby and ERB
   files.

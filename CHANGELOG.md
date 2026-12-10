@@ -52,6 +52,8 @@
   `connection.supports_ranges?` (removed in 6.1) to `true`.
 - ActiveRecord/RenamedMethods drops the `migrations_paths` argument of
   `assume_migrated_upto_version` (removed in 6.1).
+- New rule ActionView/LayoutAbsolutePath reports `layout "/abs/path"` and
+  `render layout: Rails.root.join(...)`, which raise from Rails 6.1.
 - New rule ActionView/RenderFileViewPath: `render file: "posts/show"` relied
   on a view-path fallback that Rails 6.1 removed (it raises unless the file
   exists). Names with no extension become `render template:` (unsafe); paths

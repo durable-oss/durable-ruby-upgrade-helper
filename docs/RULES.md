@@ -954,6 +954,18 @@ ActionMailer::Base.receive was removed; process inbound mail with Action Mailbox
   - 6.0 actionmailer: Deprecate ActionMailer::Base.receive in favor of Action Mailbox
   - 6.1 actionmailer: Remove deprecated ActionMailer::Base.receive in favor of Action Mailbox
 
+### ActionView/LayoutAbsolutePath
+
+Layouts must be named relative to the view paths since Rails 6.1, not by absolute path.
+
+- Kind: deprecation
+- Deprecated in: 6.0
+- Removed in: 6.1
+- Fix: report only
+- CHANGELOG:
+  - 6.0 actionview: Deprecate render layout with an absolute path (no CHANGELOG entry)
+  - 6.1 actionview: Remove deprecated support to passing absolute paths to render template:
+
 ### ActionView/RenderFileViewPath
 
 render file: needs a real file path since Rails 6.1; use render template: for views.

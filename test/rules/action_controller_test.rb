@@ -198,4 +198,15 @@ class ActionControllerRulesTest < Minitest::Test
                       "render file: \"public/404.html\"\nrender file: \"/srv/app/x.html\"\nrender file: Rails.root.join(\"x\")\n" \
                       "render template: \"posts/show\"\n", path: path
   end
+
+  def test_layout_absolute_path
+    path = "app/controllers/admin_controller.rb"
+    source = "class AdminController < ApplicationController\n  layout \"/srv/app/views/admin\"\n\n  def show\n    " \
+             "render :show, layout: Rails.root.join(\"app/views/layouts/print\").to_s\n  end\nend\n"
+    offenses = offenses_for("LayoutAbsolutePath", source, path: path)
+    assert_equal 2, offenses.size
+    assert_equal(%w[6.0 6.1], [offenses.first.deprecated_in, offenses.first.removed_in])
+    assert_no_offense "LayoutAbsolutePath", "layout \"admin\"\nlayout :pick\nrender layout: \"print\"\nlayout false\n",
+                      path: path
+  end
 end

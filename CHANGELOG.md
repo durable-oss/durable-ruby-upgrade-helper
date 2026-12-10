@@ -52,6 +52,11 @@
   `connection.supports_ranges?` (removed in 6.1) to `true`.
 - ActiveRecord/RenamedMethods drops the `migrations_paths` argument of
   `assume_migrated_upto_version` (removed in 6.1).
+- New rule ActionView/ViewBaseConstruction: `ActionView::Base.new(paths, ...)`,
+  `.with_view_paths`, `.with_context` and `.empty` go through
+  `with_empty_template_cache`, which Rails 6.1 requires; view paths become
+  `with_view_paths(...)` as 6.0 did. Subclasses without
+  `compiled_method_container` and calls passing `formats` are reported.
 - New rule ActionView/TemplateHandlerArity: one-argument template handlers
   (lambdas given to `register_template_handler`, and `call` in `*Handler`
   classes and modules) get a `source` parameter, which Rails 6.1 passes.

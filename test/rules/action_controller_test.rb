@@ -229,4 +229,25 @@ class ActionControllerRulesTest < Minitest::Test
       end
     RUBY
   end
+
+  def test_view_base_construction
+    cached = "ActionView::Base.with_empty_template_cache"
+    assert_fix "ViewBaseConstruction",
+               "view = ActionView::Base.new(ActionController::Base.view_paths, {}, self)\n" \
+               "v = ActionView::Base.new(lookup_context)\nActionView::Base.new\n" \
+               "ActionView::Base.with_view_paths(paths, assigns).render(template: \"x\")\n",
+               "view = #{cached}.with_view_paths(ActionController::Base.view_paths, {}, self)\n" \
+               "v = #{cached}.new(lookup_context, {}, nil)\n#{cached}.empty\n" \
+               "#{cached}.with_view_paths(paths, assigns).render(template: \"x\")\n", path: "lib/pdf.rb"
+    assert_no_fix "ViewBaseConstruction", "ActionView::Base.new(paths, {}, nil, [:pdf])\n", path: "lib/pdf.rb"
+    assert_equal 1, offenses_for("ViewBaseConstruction", "class PdfView < ActionView::Base\n  include Helpers\nend\n",
+                                 path: "lib/pdf_view.rb").size
+    assert_no_offense "ViewBaseConstruction", <<~RUBY, path: "lib/pdf_view.rb"
+      class PdfView < ActionView::Base
+        def compiled_method_container = self.class
+      end
+      #{cached}.new(lookup_context, {}, nil)
+      OtherView.new
+    RUBY
+  end
 end

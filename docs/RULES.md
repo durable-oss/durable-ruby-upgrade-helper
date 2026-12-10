@@ -990,6 +990,20 @@ Template handlers must accept (template, source) since Rails 6.1.
   - 6.0 actionview: Single arity template handlers are deprecated (deprecation warning, no CHANGELOG entry)
   - 6.1 actionview: Remove support to template handlers that don't accept two arguments
 
+### ActionView/ViewBaseConstruction
+
+Build views with ActionView::Base.with_empty_template_cache; Rails 6.1 requires it.
+
+- Kind: deprecation
+- Deprecated in: 6.0
+- Removed in: 6.1
+- Fix: safe
+- CHANGELOG:
+  - 6.0 actionview: ActionView::Base instances should be constructed with a lookup context, assignments, and a controller (deprecation warning, no CHANGELOG entry)
+  - 6.1 actionview: Require that ActionView::Base subclasses implement #compiled_method_container
+  - 6.1 actionview: Remove deprecated support to pass an object that is not a ActionView::LookupContext as the first argument in ActionView::Base#initialize
+  - 6.1 actionview: Remove deprecated format argument ActionView::Base#initialize
+
 ### ActiveRecord/AssociationOptionsHash
 
 Pass association options as keywords, not a braced hash.

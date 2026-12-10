@@ -19,3 +19,4 @@ Gemfile.lock
 
 # Reference checkouts (not part of the gem)
 /external/
+/todo/

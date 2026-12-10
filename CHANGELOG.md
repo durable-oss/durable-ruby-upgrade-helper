@@ -52,6 +52,9 @@
   `connection.supports_ranges?` (removed in 6.1) to `true`.
 - ActiveRecord/RenamedMethods drops the `migrations_paths` argument of
   `assume_migrated_upto_version` (removed in 6.1).
+- New rule ActiveStorage/CombineOptions: `variant(combine_options: { ... })`
+  (removed in 6.1) has its operations moved to the top level, as 6.0 did
+  with them.
 - New rule ActionView/RemovedInternals reports template lookup APIs removed
   in Rails 6.1: `find_all_anywhere`, `find_file` and `rendered_format` on a
   lookup context or view paths, `with_fallbacks` with a block, resolvers

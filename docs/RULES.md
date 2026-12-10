@@ -1064,6 +1064,18 @@ Split where.not with several conditions; its meaning changed in Rails 6.1.
 - CHANGELOG:
   - 6.0 activerecord: Deprecate where.not working as NOR and will be changed to NAND in Rails 6.1
 
+### ActiveStorage/CombineOptions
+
+Move combine_options: operations to the top level of the variant; Rails 6.1 removed it.
+
+- Kind: deprecation
+- Deprecated in: 6.0
+- Removed in: 6.1
+- Fix: safe
+- CHANGELOG:
+  - 6.0 activestorage: ImageProcessing transformer doesn't support :combine_options (deprecation warning, no CHANGELOG entry)
+  - 6.1 activestorage: Remove deprecated support to pass :combine_options operations to ActiveStorage::Transformers::ImageProcessing
+
 ### ActiveSupport/LoggerAfterInitialize
 
 Delete calls to the logger's after_initialize; Rails 6.1 removed it.

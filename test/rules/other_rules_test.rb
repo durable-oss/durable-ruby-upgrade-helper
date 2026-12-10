@@ -280,4 +280,13 @@ class OtherRulesTest < Minitest::Test
       Post.pluck("DISTINCT author_id")
     RUBY
   end
+
+  def test_active_storage_combine_options
+    assert_fix "CombineOptions",
+               "image_tag user.avatar.variant(combine_options: { resize: \"100x100^\", gravity: \"center\" }, format: :png)\n",
+               "image_tag user.avatar.variant(resize: \"100x100^\", gravity: \"center\", format: :png)\n",
+               path: "app/helpers/users_helper.rb"
+    assert_no_fix "CombineOptions", "file.variant(combine_options: opts)\n"
+    assert_no_offense "CombineOptions", "file.variant(resize_to_limit: [100, 100])\n"
+  end
 end

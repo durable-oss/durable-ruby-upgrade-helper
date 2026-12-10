@@ -250,4 +250,27 @@ class ActionControllerRulesTest < Minitest::Test
       OtherView.new
     RUBY
   end
+
+  def test_action_view_removed_internals
+    rule = "ActionView/RemovedInternals"
+    source = <<~RUBY
+      resolver.find_all_anywhere("show", "posts")
+      lookup_context.find_file("posts/show")
+      view_paths.find_file("x")
+      format = lookup_context.rendered_format
+      lookup_context.with_fallbacks { |c| c.find_template("x") }
+      ActionView::FileSystemResolver.new("app/views", ":prefix/:action{.:formats,}")
+      ActionView::Template.new(source, "id", handler, virtual_path: "x", updated_at: Time.now)
+    RUBY
+    offenses = offenses_for(rule, source, path: "lib/renderer.rb")
+    assert_equal 7, offenses.size
+    assert(offenses.all? { |o| o.removed_in == "6.1" })
+    assert_no_offense rule, <<~RUBY, path: "lib/renderer.rb"
+      Dir.find_file("x")
+      lookup_context.with_fallbacks.find_template("x")
+      ActionView::FileSystemResolver.new("app/views")
+      ActionView::Template.new(source, "id", handler, locals: [])
+      post.updated_at
+    RUBY
+  end
 end

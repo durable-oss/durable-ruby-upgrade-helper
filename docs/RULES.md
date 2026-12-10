@@ -966,6 +966,23 @@ Layouts must be named relative to the view paths since Rails 6.1, not by absolut
   - 6.0 actionview: Deprecate render layout with an absolute path (no CHANGELOG entry)
   - 6.1 actionview: Remove deprecated support to passing absolute paths to render template:
 
+### ActionView/RemovedInternals
+
+Replace Action View lookup APIs removed in Rails 6.1.
+
+- Kind: deprecation
+- Deprecated in: 6.0
+- Removed in: varies by setting (see the rule's table)
+- Fix: safe
+- CHANGELOG:
+  - 6.1 actionview: Remove deprecated find_all_anywhere from ActionView::Resolver
+  - 6.1 actionview: Remove deprecated find_file from ActionView::PathSet and ActionView::ViewPaths
+  - 6.1 actionview: Remove deprecated rendered_format from ActionView::LookupContext
+  - 6.1 actionview: Remove deprecated support to calling ActionView::ViewPaths#with_fallback with a block
+  - 6.1 actionview: Remove deprecated pattern argument in ActionView::Template::PathResolver
+  - 6.1 actionview: Remove deprecated updated_at argument required on ActionView::Template#initialize
+  - 6.1 actionview: Make locals argument required on ActionView::Template#initialize
+
 ### ActionView/RenderFileViewPath
 
 render file: needs a real file path since Rails 6.1; use render template: for views.

@@ -52,6 +52,11 @@
   `connection.supports_ranges?` (removed in 6.1) to `true`.
 - ActiveRecord/RenamedMethods drops the `migrations_paths` argument of
   `assume_migrated_upto_version` (removed in 6.1).
+- New rule ActionView/RemovedInternals reports template lookup APIs removed
+  in Rails 6.1: `find_all_anywhere`, `find_file` and `rendered_format` on a
+  lookup context or view paths, `with_fallbacks` with a block, resolvers
+  given a custom path pattern, and `ActionView::Template.new` without
+  `locals:` or with `updated_at:`.
 - New rule ActionView/ViewBaseConstruction: `ActionView::Base.new(paths, ...)`,
   `.with_view_paths`, `.with_context` and `.empty` go through
   `with_empty_template_cache`, which Rails 6.1 requires; view paths become

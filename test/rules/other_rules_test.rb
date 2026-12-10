@@ -193,4 +193,14 @@ class OtherRulesTest < Minitest::Test
     offense = offenses_for("Rails/RenamedConstants", "ActionDispatch::Http::ParameterFilter\n").first
     assert_equal(%w[6.0 6.1], [offense.deprecated_in, offense.removed_in])
   end
+
+  def test_removed_configuration_return_only_media_type_on_content_type
+    path = "config/application.rb"
+    assert_fix "Rails/RemovedConfiguration",
+               "config.action_dispatch.return_only_media_type_on_content_type = false\n" \
+               "ActionDispatch::Response.return_only_media_type_on_content_type = false\n", "", path: path
+    kept = "config.action_dispatch.return_only_media_type_on_content_type = true\n"
+    assert_fix "Rails/RemovedConfiguration", kept, kept, path: path, unsafe: true
+    assert_match(/changes behavior/, offenses_for("Rails/RemovedConfiguration", kept, path: path).first.message)
+  end
 end

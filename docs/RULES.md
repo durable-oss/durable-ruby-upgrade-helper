@@ -991,6 +991,18 @@ String#first/#last with a negative limit raise from Rails 6.1; slice the string 
   - 6.0 activesupport: Deprecate using negative limits in String#first and String#last
   - 6.1 activesupport: String#first/#last raise ArgumentError for a negative limit (no CHANGELOG entry)
 
+### Rails/I18nFallbacksDefaultLocale
+
+config.i18n.fallbacks no longer adds I18n.default_locale on its own; list it explicitly.
+
+- Kind: deprecation
+- Deprecated in: 6.0
+- Removed in: 6.1
+- Fix: unsafe (`--fix-unsafe`)
+- CHANGELOG:
+  - 6.0 railties: Using I18n fallbacks with an empty defaults sets the defaults to include the default_locale (deprecation warning, no CHANGELOG entry)
+  - 6.1 activesupport: Remove deprecated fallback to I18n.default_local when config.i18n.fallbacks is empty
+
 ### Routing/ResourceParamColon
 
 A resources param: option may not contain a colon; Rails 6.0 raises ArgumentError.

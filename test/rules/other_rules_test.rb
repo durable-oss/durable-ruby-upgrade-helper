@@ -221,4 +221,19 @@ class OtherRulesTest < Minitest::Test
                       "after_initialize :set_defaults\nafter_initialize { self.a ||= 1 }\n" \
                       "config.after_initialize do\nend\n"
   end
+
+  def test_i18n_fallbacks_default_locale
+    path = "config/application.rb"
+    assert_fix "I18nFallbacksDefaultLocale",
+               "config.i18n.fallbacks = { de: :en }\nconfig.i18n.fallbacks = []\nconfig.i18n.fallbacks = [{ fr: :de }]\n",
+               "config.i18n.fallbacks = [I18n.default_locale, { de: :en }]\nconfig.i18n.fallbacks = [I18n.default_locale]\n" \
+               "config.i18n.fallbacks = [I18n.default_locale, { fr: :de }]\n", path: path, unsafe: true
+    assert_fix "I18nFallbacksDefaultLocale", "config.i18n.fallbacks = [de: :en]\n",
+               "config.i18n.fallbacks = [I18n.default_locale, de: :en]\n", path: path, unsafe: true
+    offense = offenses_for("I18nFallbacksDefaultLocale", "config.i18n.fallbacks = {}\n", path: path).first
+    assert_equal(%w[6.0 6.1], [offense.deprecated_in, offense.removed_in])
+    assert_no_offense "I18nFallbacksDefaultLocale",
+                      "config.i18n.fallbacks = true\nconfig.i18n.fallbacks = [:en]\nconfig.i18n.fallbacks = [:en, { de: :fr }]\n" \
+                      "x.fallbacks = { de: :en }\n", path: path
+  end
 end

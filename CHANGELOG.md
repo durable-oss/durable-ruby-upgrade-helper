@@ -39,6 +39,9 @@
   `ActiveRecord::Migrator.migrations_path = p` becomes
   `migrations_paths = [p]`; `insert_fixtures`, `valid_alter_table_type?`
   and `expand_hash_conditions_for_aggregates` are reported.
+- New rule Rails/I18nFallbacksDefaultLocale: `config.i18n.fallbacks` set to
+  a hash, `[]`, or an array starting with a hash stopped implying
+  `I18n.default_locale` in Rails 6.1; the unsafe fix lists it first.
 - New rule ActiveSupport/LoggerAfterInitialize deletes bare
   `after_initialize` calls in custom loggers (a no-op in 6.0, removed in
   6.1); Active Record's `after_initialize` callbacks are not matched.

@@ -32,6 +32,8 @@ module DurableRubyUpgradeHelper
           "6.1 activerecord: Remove deprecated ActiveRecord::ConnectionAdapters::AbstractAdapter#supports_multi_insert?",
           "6.0 activerecord: Deprecate AbstractAdapter#supports_foreign_keys_in_create? (no CHANGELOG entry)",
           "6.1 activerecord: Remove deprecated AbstractAdapter#supports_foreign_keys_in_create?",
+          "6.0 activerecord: Deprecate PostgreSQLAdapter#supports_ranges? (no CHANGELOG entry)",
+          "6.1 activerecord: Remove deprecated ActiveRecord::ConnectionAdapters::PostgreSQLAdapter#supports_ranges?",
           "7.0 activerecord: Remove deprecated ActiveRecord::Base.connection_config",
           "7.1 activerecord: Calling Base.clear_all_connections!, ... is deprecated. Please call these methods on the connection handler directly",
           "7.1 activerecord: Deprecate check_pending! in favor of check_all_pending!",
@@ -95,6 +97,9 @@ module DurableRubyUpgradeHelper
                                                               fix: :safe, hint: "it always returned true; use `true` or drop the check"
         rename :supports_foreign_keys_in_create?, "supports_foreign_keys?", receiver: EXPLICIT, args: 0,
                                                                             deprecated: "6.0", removed: "6.1"
+        # PostgreSQL only, and always true there.
+        rename :supports_ranges?, ->(_node) { "true" }, receiver: EXPLICIT, args: 0, deprecated: "6.0", removed: "6.1",
+                                                        hint: "it always returned true on PostgreSQL; use `true` or drop the check"
         %i[clear_active_connections! clear_reloadable_connections! clear_all_connections! flush_idle_connections!].each do |name|
           rename name, "connection_handler.#{name}", receiver: "ActiveRecord::Base", deprecated: "7.1", removed: "7.2"
         end

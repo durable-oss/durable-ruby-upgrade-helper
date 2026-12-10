@@ -162,6 +162,10 @@ class MethodRenamesTest < Minitest::Test
                "return unless connection.supports_foreign_keys?\n"
   end
 
+  def test_supports_ranges
+    assert_fix "ActiveRecord/RenamedMethods", "use_range = connection.supports_ranges?\n", "use_range = true\n"
+  end
+
   def test_chars_consumes
     assert_fix "ActiveSupport/RenamedMethods",
                "ActiveSupport::Multibyte::Chars.consumes?(str)\nok = !ActiveSupport::Multibyte::Chars.consumes?(a + b)\n",

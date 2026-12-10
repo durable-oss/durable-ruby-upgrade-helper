@@ -157,6 +157,11 @@ class MethodRenamesTest < Minitest::Test
     assert_no_offense "ActiveRecord/RenamedMethods", "supports_multi_insert?\n"
   end
 
+  def test_supports_foreign_keys_in_create
+    assert_fix "ActiveRecord/RenamedMethods", "return unless connection.supports_foreign_keys_in_create?\n",
+               "return unless connection.supports_foreign_keys?\n"
+  end
+
   def test_chars_consumes
     assert_fix "ActiveSupport/RenamedMethods",
                "ActiveSupport::Multibyte::Chars.consumes?(str)\nok = !ActiveSupport::Multibyte::Chars.consumes?(a + b)\n",

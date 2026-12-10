@@ -52,6 +52,9 @@
   `connection.supports_ranges?` (removed in 6.1) to `true`.
 - ActiveRecord/RenamedMethods drops the `migrations_paths` argument of
   `assume_migrated_upto_version` (removed in 6.1).
+- New rule ActionView/TemplateHandlerArity: one-argument template handlers
+  (lambdas given to `register_template_handler`, and `call` in `*Handler`
+  classes and modules) get a `source` parameter, which Rails 6.1 passes.
 - New rule ActionView/LayoutAbsolutePath reports `layout "/abs/path"` and
   `render layout: Rails.root.join(...)`, which raise from Rails 6.1.
 - New rule ActionView/RenderFileViewPath: `render file: "posts/show"` relied

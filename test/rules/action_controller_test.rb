@@ -209,4 +209,24 @@ class ActionControllerRulesTest < Minitest::Test
     assert_no_offense "LayoutAbsolutePath", "layout \"admin\"\nlayout :pick\nrender layout: \"print\"\nlayout false\n",
                       path: path
   end
+
+  def test_template_handler_arity
+    path = "config/initializers/handlers.rb"
+    assert_fix "TemplateHandlerArity",
+               "ActionView::Template.register_template_handler :md, ->(template) { Md.render(template.source) }\n" \
+               "ActionView::Template.register_template_handler(:x, lambda { |t| t.source })\n",
+               "ActionView::Template.register_template_handler :md, ->(template, source) { Md.render(template.source) }\n" \
+               "ActionView::Template.register_template_handler(:x, lambda { |t, source| t.source })\n", path: path, unsafe: true
+    handler = "module MarkdownHandler\n  def self.call(template)\n    template.source.inspect\n  end\nend\n"
+    assert_fix "TemplateHandlerArity", handler, handler.sub("call(template)", "call(template, source)"),
+               path: "lib/markdown_handler.rb", unsafe: true
+    assert_no_offense "TemplateHandlerArity", <<~RUBY, path: path
+      ActionView::Template.register_template_handler :md, ->(template, source) { source }
+      ActionView::Template.register_template_handler :y, ->(*args) { args }
+      ActionView::Template.register_template_handler :z, MarkdownHandler
+      class Service
+        def call(input) = input
+      end
+    RUBY
+  end
 end

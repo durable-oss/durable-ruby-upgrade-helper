@@ -978,6 +978,18 @@ render file: needs a real file path since Rails 6.1; use render template: for vi
   - 6.0 actionview: render file: should be given the absolute path to a file (deprecation warning, no CHANGELOG entry)
   - 6.1 actionview: Remove deprecated support to passing relative paths to render file:
 
+### ActionView/TemplateHandlerArity
+
+Template handlers must accept (template, source) since Rails 6.1.
+
+- Kind: deprecation
+- Deprecated in: 6.0
+- Removed in: 6.1
+- Fix: unsafe (`--fix-unsafe`)
+- CHANGELOG:
+  - 6.0 actionview: Single arity template handlers are deprecated (deprecation warning, no CHANGELOG entry)
+  - 6.1 actionview: Remove support to template handlers that don't accept two arguments
+
 ### ActiveRecord/AssociationOptionsHash
 
 Pass association options as keywords, not a braced hash.

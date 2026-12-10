@@ -967,6 +967,18 @@ Split where.not with several conditions; its meaning changed in Rails 6.1.
 - CHANGELOG:
   - 6.0 activerecord: Deprecate where.not working as NOR and will be changed to NAND in Rails 6.1
 
+### ActiveSupport/LoggerAfterInitialize
+
+Delete calls to the logger's after_initialize; Rails 6.1 removed it.
+
+- Kind: deprecation
+- Deprecated in: 6.0
+- Removed in: 6.1
+- Fix: safe
+- CHANGELOG:
+  - 6.0 activesupport: LoggerThreadSafeLevel#after_initialize only warns (no CHANGELOG entry)
+  - 6.1 activesupport: Remove deprecated ActiveSupport::LoggerThreadSafeLevel#after_initialize
+
 ### ActiveSupport/StringNegativeLimit
 
 String#first/#last with a negative limit raise from Rails 6.1; slice the string instead.

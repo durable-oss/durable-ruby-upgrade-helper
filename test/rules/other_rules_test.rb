@@ -212,4 +212,13 @@ class OtherRulesTest < Minitest::Test
     offense = offenses_for("Rails/RemovedConfiguration", kept, path: path).first
     assert_equal(%w[6.1 7.0], [offense.deprecated_in, offense.removed_in])
   end
+
+  def test_logger_after_initialize
+    source = "class AppLogger < Logger\n  include ActiveSupport::LoggerThreadSafeLevel\n\n  " \
+             "def initialize(*)\n    super\n    after_initialize\n  end\nend\n"
+    assert_fix "LoggerAfterInitialize", source, source.sub("    after_initialize\n", ""), path: "lib/app_logger.rb"
+    assert_no_offense "LoggerAfterInitialize",
+                      "after_initialize :set_defaults\nafter_initialize { self.a ||= 1 }\n" \
+                      "config.after_initialize do\nend\n"
+  end
 end

@@ -203,4 +203,13 @@ class OtherRulesTest < Minitest::Test
     assert_fix "Rails/RemovedConfiguration", kept, kept, path: path, unsafe: true
     assert_match(/changes behavior/, offenses_for("Rails/RemovedConfiguration", kept, path: path).first.message)
   end
+
+  def test_removed_configuration_return_false_on_aborted_enqueue
+    path = "config/application.rb"
+    assert_fix "Rails/RemovedConfiguration", "config.active_job.return_false_on_aborted_enqueue = true\n", "", path: path
+    kept = "config.active_job.return_false_on_aborted_enqueue = false\n"
+    assert_fix "Rails/RemovedConfiguration", kept, kept, path: path, unsafe: true
+    offense = offenses_for("Rails/RemovedConfiguration", kept, path: path).first
+    assert_equal(%w[6.1 7.0], [offense.deprecated_in, offense.removed_in])
+  end
 end

@@ -50,6 +50,8 @@
   (removed in 6.1) to `supports_foreign_keys?`, which it returned.
 - ActiveRecord/RenamedMethods rewrites PostgreSQL's
   `connection.supports_ranges?` (removed in 6.1) to `true`.
+- ActiveRecord/RenamedMethods drops the `migrations_paths` argument of
+  `assume_migrated_upto_version` (removed in 6.1).
 - New rule Rails/I18nFallbacksDefaultLocale: `config.i18n.fallbacks` set to
   a hash, `[]`, or an array starting with a hash stopped implying
   `I18n.default_locale` in Rails 6.1; the unsafe fix lists it first.

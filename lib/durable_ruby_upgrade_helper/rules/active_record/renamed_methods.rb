@@ -34,6 +34,8 @@ module DurableRubyUpgradeHelper
           "6.1 activerecord: Remove deprecated AbstractAdapter#supports_foreign_keys_in_create?",
           "6.0 activerecord: Deprecate PostgreSQLAdapter#supports_ranges? (no CHANGELOG entry)",
           "6.1 activerecord: Remove deprecated ActiveRecord::ConnectionAdapters::PostgreSQLAdapter#supports_ranges?",
+          "6.0 activerecord: Deprecate passing migrations_paths to assume_migrated_upto_version (no CHANGELOG entry)",
+          "6.1 activerecord: Remove deprecated migrations_path argument in assume_migrated_upto_version",
           "7.0 activerecord: Remove deprecated ActiveRecord::Base.connection_config",
           "7.1 activerecord: Calling Base.clear_all_connections!, ... is deprecated. Please call these methods on the connection handler directly",
           "7.1 activerecord: Deprecate check_pending! in favor of check_all_pending!",
@@ -100,6 +102,16 @@ module DurableRubyUpgradeHelper
         # PostgreSQL only, and always true there.
         rename :supports_ranges?, ->(_node) { "true" }, receiver: EXPLICIT, args: 0, deprecated: "6.0", removed: "6.1",
                                                         hint: "it always returned true on PostgreSQL; use `true` or drop the check"
+        # assume_migrated_upto_version(v, paths) => assume_migrated_upto_version(v); 6.0 ignored paths.
+        # @param node [Prism::CallNode]
+        # @return [String]
+        def self.drop_migrations_paths(node)
+          receiver = node.receiver ? "#{node.receiver.slice}#{node.call_operator_loc.slice}" : ""
+          "#{receiver}assume_migrated_upto_version(#{node.arguments.arguments.first.slice})"
+        end
+        rename :assume_migrated_upto_version, ->(node) { drop_migrations_paths(node) }, receiver: :any, args: 2,
+                                                                                        deprecated: "6.0", removed: "6.1",
+                                                                                        hint: "drop the migrations_paths argument"
         %i[clear_active_connections! clear_reloadable_connections! clear_all_connections! flush_idle_connections!].each do |name|
           rename name, "connection_handler.#{name}", receiver: "ActiveRecord::Base", deprecated: "7.1", removed: "7.2"
         end

@@ -166,6 +166,12 @@ class MethodRenamesTest < Minitest::Test
     assert_fix "ActiveRecord/RenamedMethods", "use_range = connection.supports_ranges?\n", "use_range = true\n"
   end
 
+  def test_assume_migrated_upto_version
+    assert_fix "ActiveRecord/RenamedMethods", "connection.assume_migrated_upto_version(version, paths)\n",
+               "connection.assume_migrated_upto_version(version)\n"
+    assert_no_offense "ActiveRecord/RenamedMethods", "connection.assume_migrated_upto_version(version)\n"
+  end
+
   def test_chars_consumes
     assert_fix "ActiveSupport/RenamedMethods",
                "ActiveSupport::Multibyte::Chars.consumes?(str)\nok = !ActiveSupport::Multibyte::Chars.consumes?(a + b)\n",

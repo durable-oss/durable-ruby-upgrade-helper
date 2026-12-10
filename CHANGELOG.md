@@ -1,6 +1,13 @@
 # Changelog
 
 ## [Unreleased]
+- New rule ActiveRecord/WhereLiteralCondition: `where(1)`, `where(0)`,
+  `where(1.5)`, `where(Math::PI)` and `where.not(1)` become `all` or `none`.
+  Rails 3.0 to 4.1 sent them to the database as `WHERE (1)`; Rails 4.2
+  raises for floats and 5.0 for integers, with no deprecation first.
+  `where(true)` and `where(:symbol)` are reported without a fix: on Rails
+  3.0 to 4.1 they were quoted strings that matched nothing on SQLite and
+  MySQL, so what the code meant has to be decided by hand.
 - New rule ActiveRecord/IdAttributeAccess: `read_attribute(:id)` and
   `self[:id]` (deprecated 7.1, mean the `id` column from 7.2) become `id`;
   `write_attribute(:id, v)` and `self[:id] = v` (deprecated on Rails main,

@@ -743,6 +743,18 @@ Migrations must inherit from ActiveRecord::Migration[x.y].
 - CHANGELOG:
   - 5.0 activerecord: Version the API presented to migration classes
 
+### ActiveRecord/WhereLiteralCondition
+
+Replace `where(1)` and other literal conditions; Rails 5.0 raises ArgumentError for them.
+
+- Kind: deprecation
+- Deprecated in: 5.0
+- Removed in: 5.0
+- Fix: safe
+- CHANGELOG:
+  - 4.2 activerecord: Arel visitors raise for unsupported condition types (no CHANGELOG entry)
+  - 5.0 activerecord: WhereClauseFactory raises ArgumentError for unsupported argument types (no CHANGELOG entry)
+
 ### ActiveSupport/AliasMethodChain
 
 alias_method_chain was removed; use Module#prepend.

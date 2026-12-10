@@ -183,4 +183,54 @@ class ActiveRecordRulesTest < Minitest::Test
     assert_equal ["`errors.slice!` was deprecated in Rails 6.1."],
                  offenses_for("ErrorsHashMethods", "errors.slice!(:a)\n").map(&:message)
   end
+
+  def test_where_literal_condition_integer
+    assert_fix "WhereLiteralCondition", "Post.where(1)\n", "Post.all\n"
+    assert_fix "WhereLiteralCondition", "posts = where(1)\n", "posts = all\n"
+    assert_fix "WhereLiteralCondition", "Post.where(-1).order(:id)\n", "Post.all.order(:id)\n"
+    assert_fix "WhereLiteralCondition", "scope&.where(0)\n", "scope&.none\n"
+  end
+
+  def test_where_literal_condition_float_and_constants
+    assert_fix "WhereLiteralCondition", "Post.where(1.5)\n", "Post.all\n"
+    assert_fix "WhereLiteralCondition", "Post.where(0.0)\n", "Post.none\n"
+    assert_fix "WhereLiteralCondition", "Post.where(Math::PI)\n", "Post.all\n"
+    assert_fix "WhereLiteralCondition", "Post.where(::Math::E)\n", "Post.all\n"
+  end
+
+  def test_where_literal_condition_not
+    assert_fix "WhereLiteralCondition", "Post.where.not(1)\n", "Post.none\n"
+    assert_fix "WhereLiteralCondition", "Post.where.not(0)\n", "Post.all\n"
+  end
+
+  def test_where_literal_condition_versions
+    integer = offenses_for("WhereLiteralCondition", "Post.where(1)\n").first
+    assert_equal "5.0", integer.lifecycle.removed_in
+    float = offenses_for("WhereLiteralCondition", "Post.where(1.5)\n").first
+    assert_equal "4.2", float.lifecycle.removed_in
+  end
+
+  def test_where_literal_condition_true_and_symbol_report_only
+    assert_no_fix "WhereLiteralCondition", "Post.where(true)\n"
+    assert_no_fix "WhereLiteralCondition", "Post.where.not(true)\n"
+    assert_no_fix "WhereLiteralCondition", "Post.where(:published)\n"
+    message = offenses_for("WhereLiteralCondition", "Post.where(:published)\n").first.message
+    assert_includes message, "where(published: true)"
+  end
+
+  def test_where_literal_condition_leaves_supported_arguments
+    assert_no_offense "WhereLiteralCondition", <<~RUBY
+      Post.where(nil)
+      Post.where(false)
+      Post.where("1")
+      Post.where(["a = ?", 1])
+      Post.where(id: 1)
+      Post.where(id)
+      Post.where(1, 2)
+      Post.where(Math::SQRT_TWO)
+      Post.where { 1 }
+      Post.where.not(id: 1)
+      Post.where(a: 1).not(1)
+    RUBY
+  end
 end

@@ -874,6 +874,18 @@ image_alt was removed; write the alt text explicitly.
   - 5.2 actionview: Deprecate image_alt; alt text must be set explicitly (no CHANGELOG entry)
   - 6.0 actionview: Remove deprecated image_alt helper
 
+### ActiveRecord/UnsafeRawSql
+
+Wrap raw SQL in order/reorder/pluck/pick with Arel.sql; Rails 6.1 raises for it.
+
+- Kind: deprecation
+- Deprecated in: 5.2
+- Removed in: 6.1
+- Fix: safe
+- CHANGELOG:
+  - 5.2 activerecord: Deprecate raw SQL in Relation methods unless wrapped in Arel.sql (Dangerous query method warning)
+  - 6.1 activerecord: Remove deprecated support for using unsafe raw SQL in ActiveRecord::Relation methods
+
 ### Rails/Capify
 
 Replace the removed capify! template action with run "capify ." (or "cap install").

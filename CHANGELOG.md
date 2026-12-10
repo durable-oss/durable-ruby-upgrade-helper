@@ -52,6 +52,12 @@
   `connection.supports_ranges?` (removed in 6.1) to `true`.
 - ActiveRecord/RenamedMethods drops the `migrations_paths` argument of
   `assume_migrated_upto_version` (removed in 6.1).
+- New rule ActiveRecord/UnsafeRawSql: string literals in `order`, `reorder`,
+  `pluck` and `pick` that Rails 6.1 rejects as non-attribute arguments are
+  wrapped in `Arel.sql`, as 6.0 treated them; interpolated strings are
+  reported without a fix, since they may carry request input. What 6.1
+  still accepts (columns, `ASC`/`DESC`, `NULLS FIRST`, one-argument
+  functions, aliases) is left alone.
 - RemovedConfiguration no longer deletes
   `config.active_record.sqlite3.represent_boolean_as_integer = false`: Rails
   6.1 stores SQLite booleans as 1/0, so rows written as 't'/'f' stop

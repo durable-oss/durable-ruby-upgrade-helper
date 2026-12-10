@@ -255,4 +255,29 @@ class OtherRulesTest < Minitest::Test
     assert_equal(%w[6.1 7.0], [offense.deprecated_in, offense.removed_in])
     assert_match(/Arel\.sql/, offense.message)
   end
+
+  def test_unsafe_raw_sql
+    assert_fix "UnsafeRawSql",
+               "Post.order(\"COALESCE(a, b) DESC\")\nscope :x, -> { reorder(\"CASE WHEN a THEN 1 END\") }\n" \
+               "Post.pluck(\"price * quantity\")\nPost.order([\"id\", \"RANDOM() * 2\"])\n",
+               "Post.order(Arel.sql(\"COALESCE(a, b) DESC\"))\nscope :x, -> { reorder(Arel.sql(\"CASE WHEN a THEN 1 END\")) }\n" \
+               "Post.pluck(Arel.sql(\"price * quantity\"))\nPost.order([\"id\", Arel.sql(\"RANDOM() * 2\")])\n"
+    offense = offenses_for("UnsafeRawSql", "Post.order(\"\#{col} \#{dir}\")\n").first
+    assert_match(/request input/, offense.message)
+    assert_equal(%w[5.2 6.1], [offense.deprecated_in, offense.removed_in])
+    assert_no_offense "UnsafeRawSql", <<~RUBY
+      Post.order("title DESC, posts.id")
+      Post.order("created_at DESC NULLS LAST")
+      Post.order('"posts"."id" ASC')
+      Post.order("`posts`.`id`")
+      Post.order(Arel.sql("RANDOM()"))
+      Post.order(:title, id: :desc)
+      Post.pluck("id", "posts.title AS t", "count(id)", "lower(name)")
+      Post.pick("max(id)")
+      Post.pluck("payload::jsonb")
+      Post.order("RANDOM()")
+      Post.order("LENGTH(title) DESC")
+      Post.pluck("DISTINCT author_id")
+    RUBY
+  end
 end

@@ -52,6 +52,9 @@
   `connection.supports_ranges?` (removed in 6.1) to `true`.
 - ActiveRecord/RenamedMethods drops the `migrations_paths` argument of
   `assume_migrated_upto_version` (removed in 6.1).
+- New rule ActionMailbox/MailgunApiKey reports `MAILGUN_INGRESS_API_KEY` and
+  the `mailgun_api_key` credential, which Rails 7.0 ignores; the Mailgun
+  ingress needs the webhook signing key under the new names.
 - New rule ActiveStorage/Downloading: `include ActiveStorage::Downloading`
   (removed in 6.1) is deleted and `download_blob_to_tempfile { |file| }`
   becomes `blob.open { |file| }` (unsafe: `Blob#open` also checks the

@@ -300,4 +300,14 @@ class OtherRulesTest < Minitest::Test
     assert_equal(%w[6.0 6.1], [offense.deprecated_in, offense.removed_in])
     assert_no_offense "Downloading", "include Comparable\nblob.open { |f| f }\nx.download_blob_to_tempfile { }\n"
   end
+
+  def test_mailgun_api_key
+    source = "key = ENV[\"MAILGUN_INGRESS_API_KEY\"]\nRails.application.credentials.dig(:action_mailbox, :mailgun_api_key)\n" \
+             "Rails.application.credentials.action_mailbox.mailgun_api_key\n"
+    offenses = offenses_for("MailgunApiKey", source, path: "config/initializers/mailbox.rb")
+    assert_equal 3, offenses.size
+    assert_equal(%w[6.1 7.0], [offenses.first.deprecated_in, offenses.first.removed_in])
+    assert_match(/MAILGUN_INGRESS_SIGNING_KEY/, offenses.first.message)
+    assert_no_offense "MailgunApiKey", "ENV[\"MAILGUN_INGRESS_SIGNING_KEY\"]\nENV[\"MAILGUN_API_KEY\"]\n"
+  end
 end

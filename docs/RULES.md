@@ -1161,6 +1161,18 @@ Pass formats: instead of a format extension in render template:/partial:.
 - Removed in: 7.0
 - Fix: safe
 
+### ActionMailbox/MailgunApiKey
+
+Use Mailgun's webhook signing key (MAILGUN_INGRESS_SIGNING_KEY / mailgun_signing_key).
+
+- Kind: deprecation
+- Deprecated in: 6.1
+- Removed in: 7.0
+- Fix: report only
+- CHANGELOG:
+  - 6.1 actionmailbox: Deprecate Rails.application.credentials.action_mailbox.api_key and MAILGUN_INGRESS_API_KEY in favor of ...signing_key and MAILGUN_INGRESS_SIGNING_KEY
+  - 7.0 actionmailbox: Removed deprecated environment variable MAILGUN_INGRESS_API_KEY and credentials.action_mailbox.mailgun_api_key
+
 ### ActiveModel/ErrorsHashMethods
 
 Use the ActiveModel::Errors API instead of hash methods.

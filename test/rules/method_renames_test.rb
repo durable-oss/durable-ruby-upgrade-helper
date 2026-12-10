@@ -140,6 +140,17 @@ class MethodRenamesTest < Minitest::Test
     assert_no_offense "ActiveSupport/RenamedMethods", "config.default_normalization_form = :c\n"
   end
 
+  def test_database_limits
+    rule = "ActiveRecord/RenamedMethods"
+    assert_fix rule, "connection.column_name_length\nActiveRecord::Base.connection.table_name_length\n",
+               "connection.max_identifier_length\nActiveRecord::Base.connection.max_identifier_length\n"
+    offenses = offenses_for(rule, "conn.columns_per_table\nconn.sql_query_length\nconn.joins_per_query\n")
+    assert_equal 3, offenses.size
+    assert_match(/always returned 1024/, offenses.first.message)
+    assert(offenses.all? { |o| o.deprecated_in == "6.0" && o.removed_in == "6.1" })
+    assert_no_offense rule, "column_name_length\nconn.index_name_length\nconn.table_alias_length\n"
+  end
+
   def test_chars_consumes
     assert_fix "ActiveSupport/RenamedMethods",
                "ActiveSupport::Multibyte::Chars.consumes?(str)\nok = !ActiveSupport::Multibyte::Chars.consumes?(a + b)\n",

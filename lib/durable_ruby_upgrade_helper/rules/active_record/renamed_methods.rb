@@ -19,12 +19,15 @@ module DurableRubyUpgradeHelper
           "5.2 activerecord: Deprecate SQLite3Adapter#valid_alter_table_type? (no CHANGELOG entry)",
           "5.2 activerecord: Deprecate ActiveRecord::Migrator.migrations_path= (no CHANGELOG entry)",
           "5.2 activerecord: Deprecate expand_hash_conditions_for_aggregates without replacement",
+          "6.0 activerecord: Deprecate methods in ActiveRecord::ConnectionAdapters::DatabaseLimits " \
+          "(no CHANGELOG entry)",
           "6.0 activerecord: Remove deprecated #set_state from the transaction object",
           "6.0 activerecord: Remove deprecated #insert_fixtures from the database adapters",
           "6.0 activerecord: Remove deprecated ActiveRecord::ConnectionAdapters::SQLite3Adapter#valid_alter_table_type?",
           "6.0 activerecord: Remove deprecated ActiveRecord::Migrator.migrations_path=",
           "6.0 activerecord: Remove deprecated expand_hash_conditions_for_aggregates",
           "6.1 activerecord: The connection_config method has been deprecated, please use connection_db_config instead",
+          "6.1 activerecord: Remove deprecated methods from ActiveRecord::ConnectionAdapters::DatabaseLimits",
           "7.0 activerecord: Remove deprecated ActiveRecord::Base.connection_config",
           "7.1 activerecord: Calling Base.clear_all_connections!, ... is deprecated. Please call these methods on the connection handler directly",
           "7.1 activerecord: Deprecate check_pending! in favor of check_all_pending!",
@@ -72,6 +75,17 @@ module DurableRubyUpgradeHelper
         rename :expand_hash_conditions_for_aggregates, receiver: :any, args: 1, deprecated: "5.2", removed: "6.0",
                                                        hint: "it has no replacement; `where` expands `composed_of` " \
                                                              "attributes itself"
+        # A call with an explicit receiver (a connection), never a bare name.
+        EXPLICIT = ->(receiver) { !receiver.nil? }
+        %i[column_name_length table_name_length].each do |name|
+          rename name, "max_identifier_length", receiver: EXPLICIT, args: 0, deprecated: "6.0", removed: "6.1"
+        end
+        # The rest were constants in AbstractAdapter, never overridden.
+        { columns_per_table: 1024, indexes_per_table: 16, columns_per_multicolumn_index: 16,
+          sql_query_length: 1_048_575, joins_per_query: 256 }.each do |name, value|
+          rename name, receiver: EXPLICIT, args: 0, deprecated: "6.0", removed: "6.1",
+                       hint: "it has no replacement and always returned #{value}"
+        end
         %i[clear_active_connections! clear_reloadable_connections! clear_all_connections! flush_idle_connections!].each do |name|
           rename name, "connection_handler.#{name}", receiver: "ActiveRecord::Base", deprecated: "7.1", removed: "7.2"
         end

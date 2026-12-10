@@ -383,12 +383,14 @@ Use the current names of renamed Active Record methods.
   - 5.2 activerecord: Deprecate SQLite3Adapter#valid_alter_table_type? (no CHANGELOG entry)
   - 5.2 activerecord: Deprecate ActiveRecord::Migrator.migrations_path= (no CHANGELOG entry)
   - 5.2 activerecord: Deprecate expand_hash_conditions_for_aggregates without replacement
+  - 6.0 activerecord: Deprecate methods in ActiveRecord::ConnectionAdapters::DatabaseLimits (no CHANGELOG entry)
   - 6.0 activerecord: Remove deprecated #set_state from the transaction object
   - 6.0 activerecord: Remove deprecated #insert_fixtures from the database adapters
   - 6.0 activerecord: Remove deprecated ActiveRecord::ConnectionAdapters::SQLite3Adapter#valid_alter_table_type?
   - 6.0 activerecord: Remove deprecated ActiveRecord::Migrator.migrations_path=
   - 6.0 activerecord: Remove deprecated expand_hash_conditions_for_aggregates
   - 6.1 activerecord: The connection_config method has been deprecated, please use connection_db_config instead
+  - 6.1 activerecord: Remove deprecated methods from ActiveRecord::ConnectionAdapters::DatabaseLimits
   - 7.0 activerecord: Remove deprecated ActiveRecord::Base.connection_config
   - 7.1 activerecord: Calling Base.clear_all_connections!, ... is deprecated. Please call these methods on the connection handler directly
   - 7.1 activerecord: Deprecate check_pending! in favor of check_all_pending!

@@ -39,6 +39,11 @@
   `ActiveRecord::Migrator.migrations_path = p` becomes
   `migrations_paths = [p]`; `insert_fixtures`, `valid_alter_table_type?`
   and `expand_hash_conditions_for_aggregates` are reported.
+- ActiveRecord/RenamedMethods covers the `DatabaseLimits` methods removed in
+  Rails 6.1: `column_name_length` and `table_name_length` become
+  `max_identifier_length`; `columns_per_table`, `indexes_per_table`,
+  `columns_per_multicolumn_index`, `sql_query_length` and `joins_per_query`
+  are reported with the constant each one returned.
 - New rule Rails/I18nFallbacksDefaultLocale: `config.i18n.fallbacks` set to
   a hash, `[]`, or an array starting with a hash stopped implying
   `I18n.default_locale` in Rails 6.1; the unsafe fix lists it first.

@@ -151,6 +151,12 @@ class MethodRenamesTest < Minitest::Test
     assert_no_offense rule, "column_name_length\nconn.index_name_length\nconn.table_alias_length\n"
   end
 
+  def test_supports_multi_insert
+    assert_fix "ActiveRecord/RenamedMethods", "insert_all if connection.supports_multi_insert?\n",
+               "insert_all if true\n"
+    assert_no_offense "ActiveRecord/RenamedMethods", "supports_multi_insert?\n"
+  end
+
   def test_chars_consumes
     assert_fix "ActiveSupport/RenamedMethods",
                "ActiveSupport::Multibyte::Chars.consumes?(str)\nok = !ActiveSupport::Multibyte::Chars.consumes?(a + b)\n",

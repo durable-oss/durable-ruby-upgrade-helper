@@ -28,6 +28,8 @@ module DurableRubyUpgradeHelper
           "6.0 activerecord: Remove deprecated expand_hash_conditions_for_aggregates",
           "6.1 activerecord: The connection_config method has been deprecated, please use connection_db_config instead",
           "6.1 activerecord: Remove deprecated methods from ActiveRecord::ConnectionAdapters::DatabaseLimits",
+          "6.0 activerecord: Deprecate AbstractAdapter#supports_multi_insert? (no CHANGELOG entry)",
+          "6.1 activerecord: Remove deprecated ActiveRecord::ConnectionAdapters::AbstractAdapter#supports_multi_insert?",
           "7.0 activerecord: Remove deprecated ActiveRecord::Base.connection_config",
           "7.1 activerecord: Calling Base.clear_all_connections!, ... is deprecated. Please call these methods on the connection handler directly",
           "7.1 activerecord: Deprecate check_pending! in favor of check_all_pending!",
@@ -86,6 +88,9 @@ module DurableRubyUpgradeHelper
           rename name, receiver: EXPLICIT, args: 0, deprecated: "6.0", removed: "6.1",
                        hint: "it has no replacement and always returned #{value}"
         end
+        # Every adapter supported it; the method always returned true.
+        rename :supports_multi_insert?, ->(_node) { "true" }, receiver: EXPLICIT, args: 0, deprecated: "6.0", removed: "6.1",
+                                                              fix: :safe, hint: "it always returned true; use `true` or drop the check"
         %i[clear_active_connections! clear_reloadable_connections! clear_all_connections! flush_idle_connections!].each do |name|
           rename name, "connection_handler.#{name}", receiver: "ActiveRecord::Base", deprecated: "7.1", removed: "7.2"
         end

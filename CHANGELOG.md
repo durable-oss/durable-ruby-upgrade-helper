@@ -44,6 +44,8 @@
   `max_identifier_length`; `columns_per_table`, `indexes_per_table`,
   `columns_per_multicolumn_index`, `sql_query_length` and `joins_per_query`
   are reported with the constant each one returned.
+- ActiveRecord/RenamedMethods rewrites `connection.supports_multi_insert?`
+  (removed in 6.1) to `true`, the only value it returned.
 - New rule Rails/I18nFallbacksDefaultLocale: `config.i18n.fallbacks` set to
   a hash, `[]`, or an array starting with a hash stopped implying
   `I18n.default_locale` in Rails 6.1; the unsafe fix lists it first.

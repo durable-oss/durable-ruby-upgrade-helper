@@ -389,8 +389,10 @@ Use the current names of renamed Active Record methods.
   - 6.0 activerecord: Remove deprecated ActiveRecord::ConnectionAdapters::SQLite3Adapter#valid_alter_table_type?
   - 6.0 activerecord: Remove deprecated ActiveRecord::Migrator.migrations_path=
   - 6.0 activerecord: Remove deprecated expand_hash_conditions_for_aggregates
+  - 6.0 activerecord: Deprecate AbstractAdapter#supports_multi_insert? (no CHANGELOG entry)
   - 6.1 activerecord: The connection_config method has been deprecated, please use connection_db_config instead
   - 6.1 activerecord: Remove deprecated methods from ActiveRecord::ConnectionAdapters::DatabaseLimits
+  - 6.1 activerecord: Remove deprecated ActiveRecord::ConnectionAdapters::AbstractAdapter#supports_multi_insert?
   - 7.0 activerecord: Remove deprecated ActiveRecord::Base.connection_config
   - 7.1 activerecord: Calling Base.clear_all_connections!, ... is deprecated. Please call these methods on the connection handler directly
   - 7.1 activerecord: Deprecate check_pending! in favor of check_all_pending!

@@ -954,6 +954,18 @@ ActionMailer::Base.receive was removed; process inbound mail with Action Mailbox
   - 6.0 actionmailer: Deprecate ActionMailer::Base.receive in favor of Action Mailbox
   - 6.1 actionmailer: Remove deprecated ActionMailer::Base.receive in favor of Action Mailbox
 
+### ActionView/RenderFileViewPath
+
+render file: needs a real file path since Rails 6.1; use render template: for views.
+
+- Kind: deprecation
+- Deprecated in: 6.0
+- Removed in: 6.1
+- Fix: unsafe (`--fix-unsafe`)
+- CHANGELOG:
+  - 6.0 actionview: render file: should be given the absolute path to a file (deprecation warning, no CHANGELOG entry)
+  - 6.1 actionview: Remove deprecated support to passing relative paths to render file:
+
 ### ActiveRecord/AssociationOptionsHash
 
 Pass association options as keywords, not a braced hash.

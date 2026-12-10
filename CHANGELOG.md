@@ -52,6 +52,10 @@
   `connection.supports_ranges?` (removed in 6.1) to `true`.
 - ActiveRecord/RenamedMethods drops the `migrations_paths` argument of
   `assume_migrated_upto_version` (removed in 6.1).
+- New rule ActionView/RenderFileViewPath: `render file: "posts/show"` relied
+  on a view-path fallback that Rails 6.1 removed (it raises unless the file
+  exists). Names with no extension become `render template:` (unsafe); paths
+  under app-root directories such as `public/` are left alone.
 - New rule ActiveRecord/UnsafeRawSql: string literals in `order`, `reorder`,
   `pluck` and `pick` that Rails 6.1 rejects as non-attribute arguments are
   wrapped in `Arel.sql`, as 6.0 treated them; interpolated strings are

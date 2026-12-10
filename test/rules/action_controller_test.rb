@@ -188,4 +188,14 @@ class ActionControllerRulesTest < Minitest::Test
                                  path: "script/mail.rb").size
     assert_no_offense "Receive", "class Socket\n  def receive(data) = data\nend\nqueue.receive(1)\nconn.receive(m)\n"
   end
+
+  def test_render_file_view_path
+    path = "app/controllers/posts_controller.rb"
+    assert_fix "RenderFileViewPath", "render file: \"posts/show\"\nrender :file => \"shared/missing\", status: 404\n",
+               "render template: \"posts/show\"\nrender :template => \"shared/missing\", status: 404\n", path: path, unsafe: true
+    assert_no_fix "RenderFileViewPath", "render file: \"errors/404.html\"\n", path: path
+    assert_no_offense "RenderFileViewPath",
+                      "render file: \"public/404.html\"\nrender file: \"/srv/app/x.html\"\nrender file: Rails.root.join(\"x\")\n" \
+                      "render template: \"posts/show\"\n", path: path
+  end
 end

@@ -186,4 +186,11 @@ class OtherRulesTest < Minitest::Test
                path: "template.rb"
     assert_no_offense "Capify", "deployer.capify!\ncapify!(:x)\n", path: "template.rb"
   end
+
+  def test_renamed_constants_parameter_filter
+    assert_fix "Rails/RenamedConstants", "f = ActionDispatch::Http::ParameterFilter.new([:password])\n",
+               "f = ActiveSupport::ParameterFilter.new([:password])\n"
+    offense = offenses_for("Rails/RenamedConstants", "ActionDispatch::Http::ParameterFilter\n").first
+    assert_equal(%w[6.0 6.1], [offense.deprecated_in, offense.removed_in])
+  end
 end

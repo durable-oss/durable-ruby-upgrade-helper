@@ -52,6 +52,10 @@
   `connection.supports_ranges?` (removed in 6.1) to `true`.
 - ActiveRecord/RenamedMethods drops the `migrations_paths` argument of
   `assume_migrated_upto_version` (removed in 6.1).
+- New rule ActiveStorage/Downloading: `include ActiveStorage::Downloading`
+  (removed in 6.1) is deleted and `download_blob_to_tempfile { |file| }`
+  becomes `blob.open { |file| }` (unsafe: `Blob#open` also checks the
+  checksum).
 - ActiveStorage/RenamedMethods reports
   `ActiveStorage::Transformers::MiniMagickTransformer.new` (removed in 6.1)
   and points to `ImageProcessingTransformer`.

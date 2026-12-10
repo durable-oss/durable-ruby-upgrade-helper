@@ -1076,6 +1076,18 @@ Move combine_options: operations to the top level of the variant; Rails 6.1 remo
   - 6.0 activestorage: ImageProcessing transformer doesn't support :combine_options (deprecation warning, no CHANGELOG entry)
   - 6.1 activestorage: Remove deprecated support to pass :combine_options operations to ActiveStorage::Transformers::ImageProcessing
 
+### ActiveStorage/Downloading
+
+Use blob.open instead of ActiveStorage::Downloading, removed in Rails 6.1.
+
+- Kind: deprecation
+- Deprecated in: 6.0
+- Removed in: 6.1
+- Fix: unsafe (`--fix-unsafe`)
+- CHANGELOG:
+  - 6.0 activestorage: Deprecate ActiveStorage::Downloading in favor of ActiveStorage::Blob#open
+  - 6.1 activestorage: Remove deprecated ActiveStorage::Downloading
+
 ### ActiveStorage/RenamedMethods
 
 Use url and create_and_upload! instead of service_url and create_after_upload!.

@@ -289,4 +289,15 @@ class OtherRulesTest < Minitest::Test
     assert_no_fix "CombineOptions", "file.variant(combine_options: opts)\n"
     assert_no_offense "CombineOptions", "file.variant(resize_to_limit: [100, 100])\n"
   end
+
+  def test_active_storage_downloading
+    source = "class Analyzer\n  include ActiveStorage::Downloading\n\n  def metadata\n    " \
+             "download_blob_to_tempfile do |file|\n      read(file)\n    end\n  end\nend\n"
+    expected = "class Analyzer\n\n  def metadata\n    blob.open do |file|\n      read(file)\n    end\n  end\nend\n"
+    assert_fix "Downloading", source, expected, path: "app/analyzers/analyzer.rb", unsafe: true
+    assert_fix "Downloading", source, source, path: "app/analyzers/analyzer.rb"
+    offense = offenses_for("Downloading", source, path: "app/analyzers/analyzer.rb").first
+    assert_equal(%w[6.0 6.1], [offense.deprecated_in, offense.removed_in])
+    assert_no_offense "Downloading", "include Comparable\nblob.open { |f| f }\nx.download_blob_to_tempfile { }\n"
+  end
 end

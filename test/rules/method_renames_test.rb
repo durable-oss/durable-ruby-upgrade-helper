@@ -184,6 +184,14 @@ class MethodRenamesTest < Minitest::Test
     assert_no_offense "ActiveRecord/RenamedMethods", "list.map! { |x| x }\n"
   end
 
+  def test_in_clause_and_allowed_index_name_length
+    rule = "ActiveRecord/RenamedMethods"
+    assert_fix rule, "max = connection.allowed_index_name_length\n", "max = connection.index_name_length\n"
+    offense = offenses_for(rule, "limit = connection.in_clause_length\n").first
+    assert_equal(%w[6.1 7.0], [offense.deprecated_in, offense.removed_in])
+    assert_match(/no replacement/, offense.message)
+  end
+
   def test_chars_consumes
     assert_fix "ActiveSupport/RenamedMethods",
                "ActiveSupport::Multibyte::Chars.consumes?(str)\nok = !ActiveSupport::Multibyte::Chars.consumes?(a + b)\n",

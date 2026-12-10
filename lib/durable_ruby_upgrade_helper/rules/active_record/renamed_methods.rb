@@ -39,8 +39,10 @@ module DurableRubyUpgradeHelper
           "6.0 activerecord: Deprecate ActiveRecord::Result#to_hash in favor of ActiveRecord::Result#to_a",
           "6.1 activerecord: Remove deprecated ActiveRecord::Result#to_hash method",
           "6.1 activerecord: Deprecate map! and collect! on ActiveRecord::Result",
+          "6.1 activerecord: Deprecate in_clause_length and allowed_index_name_length in DatabaseLimits",
           "7.0 activerecord: Remove deprecated ActiveRecord::Base.connection_config",
           "7.0 activerecord: Remove deprecated ActiveRecord::Result#map! and ActiveRecord::Result#collect!",
+          "7.0 activerecord: Remove deprecated ActiveRecord::Connection#in_clause_length and allowed_index_name_length",
           "7.1 activerecord: Calling Base.clear_all_connections!, ... is deprecated. Please call these methods on the connection handler directly",
           "7.1 activerecord: Deprecate check_pending! in favor of check_all_pending!",
           "7.2 activerecord: Remove deprecated ActiveRecord::Base.clear_active_connections!",
@@ -123,6 +125,10 @@ module DurableRubyUpgradeHelper
         { map!: "map", collect!: "collect" }.each do |name, to|
           rename name, to, receiver: RESULT, deprecated: "6.1", removed: "7.0"
         end
+        rename :allowed_index_name_length, "index_name_length", receiver: EXPLICIT, args: 0, deprecated: "6.1", removed: "7.0"
+        rename :in_clause_length, receiver: EXPLICIT, args: 0, deprecated: "6.1", removed: "7.0",
+                                  hint: "it has no replacement; Rails' adapters returned nil (no limit), and Rails no " \
+                                        "longer splits IN lists itself"
         %i[clear_active_connections! clear_reloadable_connections! clear_all_connections! flush_idle_connections!].each do |name|
           rename name, "connection_handler.#{name}", receiver: "ActiveRecord::Base", deprecated: "7.1", removed: "7.2"
         end

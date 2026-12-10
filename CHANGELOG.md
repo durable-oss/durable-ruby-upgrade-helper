@@ -61,6 +61,8 @@
 - ActiveRecord/RenamedMethods renames `map!` and `collect!` on `select_all`
   and `exec_query` results (removed in 7.0) to `map` and `collect`, which
   they always were.
+- ActiveRecord/RenamedMethods renames `allowed_index_name_length` (removed
+  in 7.0) to `index_name_length` and reports `in_clause_length`.
 - New rule Rails/I18nFallbacksDefaultLocale: `config.i18n.fallbacks` set to
   a hash, `[]`, or an array starting with a hash stopped implying
   `I18n.default_locale` in Rails 6.1; the unsafe fix lists it first.

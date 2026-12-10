@@ -38,7 +38,9 @@ module DurableRubyUpgradeHelper
           "6.1 activerecord: Remove deprecated migrations_path argument in assume_migrated_upto_version",
           "6.0 activerecord: Deprecate ActiveRecord::Result#to_hash in favor of ActiveRecord::Result#to_a",
           "6.1 activerecord: Remove deprecated ActiveRecord::Result#to_hash method",
+          "6.1 activerecord: Deprecate map! and collect! on ActiveRecord::Result",
           "7.0 activerecord: Remove deprecated ActiveRecord::Base.connection_config",
+          "7.0 activerecord: Remove deprecated ActiveRecord::Result#map! and ActiveRecord::Result#collect!",
           "7.1 activerecord: Calling Base.clear_all_connections!, ... is deprecated. Please call these methods on the connection handler directly",
           "7.1 activerecord: Deprecate check_pending! in favor of check_all_pending!",
           "7.2 activerecord: Remove deprecated ActiveRecord::Base.clear_active_connections!",
@@ -117,6 +119,10 @@ module DurableRubyUpgradeHelper
         # connection.select_all(...) / exec_query(...), which return an ActiveRecord::Result.
         RESULT = ->(receiver) { receiver.is_a?(Prism::CallNode) && %i[select_all exec_query].include?(receiver.name) }
         rename :to_hash, "to_a", receiver: RESULT, args: 0, deprecated: "6.0", removed: "6.1"
+        # Result#map!/collect! were aliases of map and never mutated.
+        { map!: "map", collect!: "collect" }.each do |name, to|
+          rename name, to, receiver: RESULT, deprecated: "6.1", removed: "7.0"
+        end
         %i[clear_active_connections! clear_reloadable_connections! clear_all_connections! flush_idle_connections!].each do |name|
           rename name, "connection_handler.#{name}", receiver: "ActiveRecord::Base", deprecated: "7.1", removed: "7.2"
         end

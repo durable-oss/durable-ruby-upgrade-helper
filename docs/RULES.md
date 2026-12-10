@@ -401,7 +401,9 @@ Use the current names of renamed Active Record methods.
   - 6.1 activerecord: Remove deprecated ActiveRecord::ConnectionAdapters::PostgreSQLAdapter#supports_ranges?
   - 6.1 activerecord: Remove deprecated migrations_path argument in assume_migrated_upto_version
   - 6.1 activerecord: Remove deprecated ActiveRecord::Result#to_hash method
+  - 6.1 activerecord: Deprecate map! and collect! on ActiveRecord::Result
   - 7.0 activerecord: Remove deprecated ActiveRecord::Base.connection_config
+  - 7.0 activerecord: Remove deprecated ActiveRecord::Result#map! and ActiveRecord::Result#collect!
   - 7.1 activerecord: Calling Base.clear_all_connections!, ... is deprecated. Please call these methods on the connection handler directly
   - 7.1 activerecord: Deprecate check_pending! in favor of check_all_pending!
   - 7.2 activerecord: Remove deprecated ActiveRecord::Base.clear_active_connections!

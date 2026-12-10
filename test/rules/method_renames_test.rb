@@ -178,6 +178,12 @@ class MethodRenamesTest < Minitest::Test
     assert_no_offense "ActiveRecord/RenamedMethods", "params.to_hash\nresult.to_hash\n"
   end
 
+  def test_result_map_bang
+    assert_fix "ActiveRecord/RenamedMethods", "ids = connection.select_all(sql).map! { |r| r[\"id\"] }\nexec_query(q).collect!(&:size)\n",
+               "ids = connection.select_all(sql).map { |r| r[\"id\"] }\nexec_query(q).collect(&:size)\n"
+    assert_no_offense "ActiveRecord/RenamedMethods", "list.map! { |x| x }\n"
+  end
+
   def test_chars_consumes
     assert_fix "ActiveSupport/RenamedMethods",
                "ActiveSupport::Multibyte::Chars.consumes?(str)\nok = !ActiveSupport::Multibyte::Chars.consumes?(a + b)\n",

@@ -10,15 +10,22 @@ module DurableRubyUpgradeHelper
         removed "7.0", changelog: "activemodel: Remove deprecated enumeration of ActiveModel::Errors instances as a Hash"
         changelog(
           "5.1 activemodel: Removed deprecated methods in ActiveModel::Errors: #get, #set, []=, ...",
-          "6.1 activemodel: Encapsulate each validation error as an Error object"
+          "6.1 activemodel: Encapsulate each validation error as an Error object; " \
+          "deprecate mutating the arrays returned by errors[:attr]"
         )
-        summary "Use errors.add(:attr, msg) instead of errors[:attr] << msg or errors[:attr] = msg."
+        summary "Use errors.add(:attr, msg) instead of errors[:attr] << msg, errors[:attr].push(msg) " \
+                "or errors[:attr] = msg."
+
+        # Array mutators on errors[:attr] that add messages. `<<` and `push` with a
+        # single message map onto errors.add; the rest only get flagged, since add
+        # always appends (unshift) or takes one message at a time (concat).
+        APPENDERS = %i[<< push concat unshift].freeze
         autocorrect :safe
 
         # @param node [Prism::CallNode]
         # @return [void]
         def on_call(node)
-          if node.name == :<<
+          if APPENDERS.include?(node.name)
             append(node)
           elsif node.name == :[]= && errors_call?(node.receiver)
             assign(node)
@@ -39,7 +46,8 @@ module DurableRubyUpgradeHelper
           message = arguments(node).first
           add_offense(node, message: "Appending to errors[...] was removed in Rails 7.0; use `errors.add`.",
                             deprecated_in: "6.1", removed_in: "7.0") do |c|
-            next unless keys.size == 1 && message && !message.is_a?(Prism::SymbolNode)
+            next unless %i[<< push].include?(node.name) && node.block.nil?
+            next unless keys.size == 1 && arguments(node).size == 1 && !message.is_a?(Prism::SymbolNode)
 
             c.replace(node, "#{index.receiver.slice}.add(#{keys.first.slice}, #{message.slice})")
           end

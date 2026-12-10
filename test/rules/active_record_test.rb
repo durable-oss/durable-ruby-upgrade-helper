@@ -87,6 +87,39 @@ class ActiveRecordRulesTest < Minitest::Test
     assert_fix "ErrorsAppend", "record.errors[attr] << msg\n", "record.errors.add(attr, msg)\n"
     assert_no_fix "ErrorsAppend", "errors[:base] << :invalid\n"
     assert_no_offense "ErrorsAppend", "list[:a] << 1\n"
+    assert_fix "ErrorsAppend", "record.errors[:name].push(\"bad\")\n", "record.errors.add(:name, \"bad\")\n"
+    assert_no_fix "ErrorsAppend", "errors[:name].push(\"a\", \"b\")\n"
+    assert_no_fix "ErrorsAppend", "errors[:name].unshift(\"first\")\n"
+    assert_no_fix "ErrorsAppend", "errors[:name].concat([\"a\", \"b\"])\n"
+    assert_no_offense "ErrorsAppend", "list[:a].push(1)\nerrors[:name].first\n"
+  end
+
+  def test_id_attribute_access
+    assert_fix "IdAttributeAccess", "read_attribute(:id)\n", "id\n", unsafe: true
+    assert_fix "IdAttributeAccess", "record.read_attribute(\"id\")\n", "record.id\n", unsafe: true
+    assert_fix "IdAttributeAccess", "x = self[:id]\n", "x = id\n", unsafe: true
+    assert_fix "IdAttributeAccess", "write_attribute(:id, uuid)\n", "self.id = uuid\n", unsafe: true
+    assert_fix "IdAttributeAccess", "post.write_attribute(:id, 1) if new_record?\n",
+               "post.id = 1 if new_record?\n", unsafe: true
+    assert_fix "IdAttributeAccess", "self[:id] = uuid\n", "self.id = uuid\n", unsafe: true
+    assert_fix "IdAttributeAccess", "log write_attribute(:id, v).to_s\n", "log (self.id = v).to_s\n", unsafe: true
+    assert_fix "IdAttributeAccess", "write_attribute(:id, uuid)\n", "write_attribute(:id, uuid)\n"
+    offenses = offenses_for("IdAttributeAccess", "read_attribute(:id)\nwrite_attribute(:id, 1)\n")
+    assert_equal([%w[7.1 7.2], %w[8.2 9.0]], offenses.map { |o| [o.deprecated_in, o.removed_in] })
+    assert_no_offense "IdAttributeAccess",
+                      "read_attribute(:name)\nwrite_attribute(:name, 1)\nparams[:id]\nhash[:id] = 1\nread_attribute\n"
+  end
+
+  def test_where_blank_string_as_null
+    source = "Post.where(deleted_at: \"\")\nUser.find_by(\"account_id\" => \"\", name: \"x\")\n" \
+             "Item.exists?(published_on: \"\")\n"
+    offenses = offenses_for("WhereBlankStringAsNull", source)
+    assert_equal 3, offenses.size
+    assert_match(/deleted_at: nil/, offenses.first.message)
+    assert_fix "WhereBlankStringAsNull", source, source, unsafe: true
+    assert_no_offense "WhereBlankStringAsNull",
+                      "Post.where(title: \"\")\nPost.where(deleted_at: nil)\nPost.where.not(deleted_at: \"\")\n" \
+                      "opts.merge(deleted_at: \"\")\n"
   end
 
   def test_errors_hash_methods_from_6_1_list

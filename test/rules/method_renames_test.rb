@@ -107,6 +107,61 @@ class MethodRenamesTest < Minitest::Test
     assert_equal "4.0", DurableRubyUpgradeHelper::Rules::ActiveRecord::RenamedMethods.deprecated_in
   end
 
+  def test_renames_that_take_no_arguments_skip_calls_with_some
+    assert_fix "ActiveRecord/RenamedMethods", "Post.scoped\n", "Post.all\n"
+    assert_fix "ActiveRecord/RenamedMethods", "Post.scoped()\n", "Post.all\n"
+    assert_no_offense "ActiveRecord/RenamedMethods", "Post.scoped(1)\n"
+    assert_no_offense "ActiveRecord/RenamedMethods", "Post.scoped(&block)\n"
+  end
+
+  def test_active_record_6_0_removals
+    rule = "ActiveRecord/RenamedMethods"
+    assert_fix rule, "state.set_state(:rolledback)\nt.state.set_state(:committed)\n@state&.set_state(nil)\n",
+               "state.rollback!\nt.state.commit!\n@state&.nullify!\n"
+    assert_no_offense rule, "order.set_state(:shipped)\nmachine.set_state(state)\n"
+    assert_fix rule, "ActiveRecord::Migrator.migrations_path = \"db/other\"\n",
+               "ActiveRecord::Migrator.migrations_paths = [\"db/other\"]\n"
+    source = "connection.insert_fixtures(rows, \"posts\")\nadapter.valid_alter_table_type?(:string)\n" \
+             "expand_hash_conditions_for_aggregates(attrs)\n"
+    offenses = offenses_for(rule, source)
+    assert_equal 3, offenses.size
+    assert(offenses.all? { |o| o.deprecated_in == "5.2" && o.removed_in == "6.0" })
+    assert_match(/insert_fixtures_set/, offenses.first.message)
+    assert_fix rule, source, source, unsafe: true
+  end
+
+  def test_chars_consumes
+    assert_fix "ActiveSupport/RenamedMethods",
+               "ActiveSupport::Multibyte::Chars.consumes?(str)\nok = !ActiveSupport::Multibyte::Chars.consumes?(a + b)\n",
+               "str.encoding.equal?(Encoding::UTF_8)\nok = !(a + b).encoding.equal?(Encoding::UTF_8)\n"
+    offense = offenses_for("ActiveSupport/RenamedMethods", "ActiveSupport::Multibyte::Chars.consumes?(s)\n").first
+    assert_equal(%w[6.0 6.1], [offense.deprecated_in, offense.removed_in])
+    assert_no_offense "ActiveSupport/RenamedMethods", "parser.consumes?(s)\n"
+  end
+
+  def test_active_support_reachable
+    source = "Admin::User.reachable?\nself.class.reachable?\n"
+    offenses = offenses_for("ActiveSupport/RenamedMethods", source)
+    assert_equal 2, offenses.size
+    assert_equal(%w[5.2 6.0], [offenses.first.deprecated_in, offenses.first.removed_in])
+    assert_match(/safe_constantize/, offenses.first.message)
+    assert_fix "ActiveSupport/RenamedMethods", source, source, unsafe: true
+    assert_no_offense "ActiveSupport/RenamedMethods", "host.reachable?\nreachable?\nNode.reachable?(other)\n"
+  end
+
+  def test_active_support_acronym_regex
+    source = "ActiveSupport::Inflector.inflections.acronym_regex\n" \
+             "ActiveSupport::Inflector.inflections(:en).acronym_regex\n" \
+             "ActiveSupport::Inflector::Inflections.instance.acronym_regex\n"
+    offenses = offenses_for("ActiveSupport/RenamedMethods", source)
+    assert_equal 3, offenses.size
+    assert_equal(%w[5.2 6.0], [offenses.first.deprecated_in, offenses.first.removed_in])
+    assert_match(/acronyms\.values/, offenses.first.message)
+    assert_fix "ActiveSupport/RenamedMethods", source, source, unsafe: true
+    assert_no_offense "ActiveSupport/RenamedMethods",
+                      "parser.acronym_regex\nActiveSupport::Inflector.inflections.acronyms\n"
+  end
+
   private
 
   # An offense with a fix that --fix leaves alone.
@@ -114,12 +169,5 @@ class MethodRenamesTest < Minitest::Test
     result = runner(rule_id, fix: :safe).process_source(source, path: path)
     refute_empty result.offenses
     assert_equal source, result.corrected_source
-  end
-
-  def test_renames_that_take_no_arguments_skip_calls_with_some
-    assert_fix "ActiveRecord/RenamedMethods", "Post.scoped\n", "Post.all\n"
-    assert_fix "ActiveRecord/RenamedMethods", "Post.scoped()\n", "Post.all\n"
-    assert_no_offense "ActiveRecord/RenamedMethods", "Post.scoped(1)\n"
-    assert_no_offense "ActiveRecord/RenamedMethods", "Post.scoped(&block)\n"
   end
 end

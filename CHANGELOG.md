@@ -1,6 +1,57 @@
 # Changelog
 
 ## [Unreleased]
+- New rule ActiveRecord/IdAttributeAccess: `read_attribute(:id)` and
+  `self[:id]` (deprecated 7.1, mean the `id` column from 7.2) become `id`;
+  `write_attribute(:id, v)` and `self[:id] = v` (deprecated on Rails main,
+  tagged 8.2 until it ships) become `self.id = v`. The fix is unsafe: on a
+  composite primary key `#id` returns an array.
+- New rule ActionController/FragmentCacheKey: the `fragment_cache_key(key)`
+  instance method (removed in 6.0) becomes `combined_fragment_cache_key`,
+  which returns an array instead of a `"views/..."` string, so the fix is
+  unsafe. The class-level `fragment_cache_key` prefix macro is not reported.
+- New rule ActionController/ForceSsl reports controller-level `force_ssl`
+  (deprecated 6.0, removed 6.1) and points to `config.force_ssl`, noting
+  when `only:`, `except:` or `if:` scoping will not carry over.
+- New rule Routing/ResourceParamColon reports a `resources`/`resource`
+  `param:` containing a colon, which raises ArgumentError from Rails 6.0.
+- New rule ActiveSupport/StringNegativeLimit: `str.first(-n)` and
+  `str.last(-n)` with a literal limit, which raise from Rails 6.1, become
+  `str[0...-n]` and `str[n..]`, the strings Rails 6.0 returned (unsafe: the
+  receiver may be an Array).
+- ActiveSupport/RenamedMethods reports `Module#reachable?` and
+  `Inflections#acronym_regex` (both removed in 6.0), and rewrites
+  `ActiveSupport::Multibyte::Chars.consumes?(s)` (removed in 6.1) to
+  `s.encoding.equal?(Encoding::UTF_8)`.
+- New rule Rails/ConfigRuApplicationClass: `run Blog::Application` in
+  `config.ru` (deprecated 5.2, removed 6.0) becomes `run Rails.application`.
+- New rule Rails/Capify: the `capify!` template action (removed in 6.0)
+  becomes `run "capify ."`, what it ran; the message mentions `cap install`
+  for Capistrano 3.
+- New rule ActiveRecord/WhereBlankStringAsNull reports `where(deleted_at: "")`
+  and other finders given `""` for a key named like an id, timestamp, date
+  or uuid column. Before Rails 6.0 (and 5.2.3) that matched NULL; now it
+  matches nothing. There is no fix, since on a string column `""` still
+  matches `''`.
+- ActiveRecord/RenamedMethods covers five methods removed in Rails 6.0:
+  `set_state(:rolledback/:committed/nil)` becomes `rollback!`, `commit!` or
+  `nullify!` (other arguments are left alone, for state machines);
+  `ActiveRecord::Migrator.migrations_path = p` becomes
+  `migrations_paths = [p]`; `insert_fixtures`, `valid_alter_table_type?`
+  and `expand_hash_conditions_for_aggregates` are reported.
+- New rule ActionMailer/Receive reports `def receive(email)` in a mailer and
+  `SomeMailer.receive(raw)` calls (deprecated 6.0, removed 6.1 in favor of
+  Action Mailbox).
+- New rule ActionView/ImageAlt reports `image_alt(src)` (deprecated 5.2,
+  removed 6.0); the alt text has to be written by hand.
+- New rule ActionView/RecordTagHelper reports `div_for` and
+  `content_tag_for` (moved to the record_tag_helper gem in 5.0) unless the
+  bundle has that gem.
+- RemovedConfiguration also reports
+  `ActionView::Template.finalize_compiled_template_methods =` (removed in
+  6.1), alongside the `config.action_view` setting.
+- ErrorsAppend also finds `errors[:attr].push(msg)`, fixed to `errors.add`,
+  and reports `concat` and `unshift` on `errors[:attr]` without a fix.
 - An app with a Gemfile but no Gemfile.lock counts as bundled: ExtractedLibraries
   reports `require "csv"` there unless the Gemfile or a gemspec declares csv.
 - Builder views (`*.builder`) and the ERB in fixture files

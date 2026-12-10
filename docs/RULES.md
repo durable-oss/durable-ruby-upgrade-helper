@@ -378,6 +378,16 @@ Use the current names of renamed Active Record methods.
   - 4.1 activerecord: Removed deprecated method scoped
   - 5.0 activerecord: Deprecate Relation#uniq use Relation#distinct instead
   - 5.1 activerecord: Remove deprecated #uniq, #uniq!, and #uniq_value
+  - 5.2 activerecord: Deprecate set_state method in TransactionState
+  - 5.2 activerecord: Deprecate insert_fixtures; use insert_fixtures_set (no CHANGELOG entry)
+  - 5.2 activerecord: Deprecate SQLite3Adapter#valid_alter_table_type? (no CHANGELOG entry)
+  - 5.2 activerecord: Deprecate ActiveRecord::Migrator.migrations_path= (no CHANGELOG entry)
+  - 5.2 activerecord: Deprecate expand_hash_conditions_for_aggregates without replacement
+  - 6.0 activerecord: Remove deprecated #set_state from the transaction object
+  - 6.0 activerecord: Remove deprecated #insert_fixtures from the database adapters
+  - 6.0 activerecord: Remove deprecated ActiveRecord::ConnectionAdapters::SQLite3Adapter#valid_alter_table_type?
+  - 6.0 activerecord: Remove deprecated ActiveRecord::Migrator.migrations_path=
+  - 6.0 activerecord: Remove deprecated expand_hash_conditions_for_aggregates
   - 6.1 activerecord: The connection_config method has been deprecated, please use connection_db_config instead
   - 7.0 activerecord: Remove deprecated ActiveRecord::Base.connection_config
   - 7.1 activerecord: Calling Base.clear_all_connections!, ... is deprecated. Please call these methods on the connection handler directly
@@ -400,9 +410,14 @@ Replace renamed or removed Active Support core extensions.
   - 5.0 activesupport: Deprecated Module#qualified_const_ in favour of the builtin Module#const_ methods
   - 5.1 activesupport: Remove deprecated method Module.local_constants
   - 5.1 activesupport: Remove deprecated methods Module.qualified_const_defined?, ...
+  - 5.2 activesupport: Deprecate Module#reachable? method
+  - 5.2 activesupport: Deprecate Inflections#acronym_regex (deprecate :acronym_regex, no CHANGELOG entry)
+  - 6.0 activesupport: Remove deprecated Module#reachable? method
+  - 6.0 activesupport: Remove deprecated #acronym_regex method from Inflections
   - 6.0 activesupport: Rename Module#parent, Module#parents, and Module#parent_name to module_parent, ...
   - 6.0 activesupport: Deprecate ActiveSupport::Multibyte::Unicode#downcase/upcase/swapcase in favor of String#downcase/upcase/swapcase
   - 6.0 activesupport: Deprecate ActiveSupport::Multibyte::Unicode#normalize and ActiveSupport::Multibyte::Chars#normalize in favor of String#unicode_normalize
+  - 6.0 activesupport: Deprecate ActiveSupport::Multibyte::Chars.consumes? in favor of String#is_utf8?
   - 6.0 activesupport: Deprecate ActiveSupport::Multibyte::Unicode#pack_graphemes(array) and #unpack_graphemes(string)
   - 6.1 activesupport: Remove deprecated Module#parent_name, Module#parent and Module#parents
   - 6.1 activesupport: Remove deprecated ActiveSupport::Multibyte::Chars#consumes? and ActiveSupport::Multibyte::Chars#normalize
@@ -428,7 +443,7 @@ Delete configuration settings that Rails removed.
   - 5.1 activerecord: Remove deprecated #raise_in_transactional_callbacks configuration
   - 5.1 actionpack: Deprecate config.action_controller.raise_on_unfiltered_parameters
   - 6.0 railties: Remove deprecated config.secret_token
-  - 6.1 actionview: Remove deprecated config.action_view.finalize_compiled_template_methods
+  - 6.1 actionview: Remove deprecated config.action_view/ActionView::Template finalize_compiled_template_methods
   - 6.1 activestorage: Remove deprecated config.active_storage.queue
   - 6.1 activerecord: Remove deprecated config.active_record.sqlite3.represent_boolean_as_integer
   - 7.0 actionpack: Remove deprecated ActionDispatch::Response.return_only_media_type_on_content_type
@@ -622,6 +637,18 @@ Mailers should inherit from ApplicationMailer.
 - Removed in: not removed
 - Fix: safe
 
+### ActionView/RecordTagHelper
+
+div_for/content_tag_for need the record_tag_helper gem since Rails 5.0; use dom_id and dom_class.
+
+- Kind: deprecation
+- Deprecated in: 5.0
+- Removed in: 5.0
+- Fix: report only
+- CHANGELOG:
+  - 5.0 actionview: Extracted ActionView::Helpers::RecordTagHelper to external gem (record_tag_helper) and added removal notices
+  - 6.0 actionview: Remove ActionView::Helpers::RecordTagHelper
+
 ### ActiveJob/ApplicationJob
 
 Jobs should inherit from ApplicationJob.
@@ -646,7 +673,7 @@ errors.add_on_blank/add_on_empty/get/set were removed; use errors.add and errors
 
 ### ActiveModel/ErrorsAppend
 
-Use errors.add(:attr, msg) instead of errors[:attr] << msg or errors[:attr] = msg.
+Use errors.add(:attr, msg) instead of errors[:attr] << msg, errors[:attr].push(msg) or errors[:attr] = msg.
 
 - Kind: deprecation
 - Deprecated in: 5.0
@@ -655,7 +682,7 @@ Use errors.add(:attr, msg) instead of errors[:attr] << msg or errors[:attr] = ms
 - CHANGELOG:
   - 5.0 activemodel: Deprecate ActiveModel::Errors#get, #set and #[]=
   - 5.1 activemodel: Removed deprecated methods in ActiveModel::Errors: #get, #set, []=, ...
-  - 6.1 activemodel: Encapsulate each validation error as an Error object
+  - 6.1 activemodel: Encapsulate each validation error as an Error object; deprecate mutating the arrays returned by errors[:attr]
   - 7.0 activemodel: Remove deprecated enumeration of ActiveModel::Errors instances as a Hash
 
 ### ActiveRecord/AfterCommitOn
@@ -791,6 +818,18 @@ Use a lambda or a method name for :if/:unless, not a string.
 
 ## Rails 5.2
 
+### ActionController/FragmentCacheKey
+
+Use combined_fragment_cache_key instead of the fragment_cache_key instance method.
+
+- Kind: deprecation
+- Deprecated in: 5.2
+- Removed in: 6.0
+- Fix: unsafe (`--fix-unsafe`)
+- CHANGELOG:
+  - 5.2 actionpack: Deprecate calling fragment_cache_key directly; fragment accessors use combined_fragment_cache_key
+  - 6.0 actionpack: Remove deprecated fragment_cache_key helper in favor of combined_fragment_cache_key
+
 ### ActionController/TestResponsePredicates
 
 Use successful?/not_found?/server_error? on test responses.
@@ -803,6 +842,42 @@ Use successful?/not_found?/server_error? on test responses.
   - 5.2 actionpack: success?, missing? and error? are deprecated in favor of successful?, not_found? and server_error?
   - 6.0 actionpack: Remove deprecated methods in ActionDispatch::TestResponse
 
+### ActionView/ImageAlt
+
+image_alt was removed; write the alt text explicitly.
+
+- Kind: deprecation
+- Deprecated in: 5.2
+- Removed in: 6.0
+- Fix: report only
+- CHANGELOG:
+  - 5.2 actionview: Deprecate image_alt; alt text must be set explicitly (no CHANGELOG entry)
+  - 6.0 actionview: Remove deprecated image_alt helper
+
+### Rails/Capify
+
+Replace the removed capify! template action with run "capify ." (or "cap install").
+
+- Kind: deprecation
+- Deprecated in: 5.2
+- Removed in: 6.0
+- Fix: safe
+- CHANGELOG:
+  - 5.2 railties: Deprecate capify! method in generators and templates
+  - 6.0 railties: Remove deprecated capify!
+
+### Rails/ConfigRuApplicationClass
+
+Use run Rails.application in config.ru instead of the application class.
+
+- Kind: deprecation
+- Deprecated in: 5.2
+- Removed in: 6.0
+- Fix: safe
+- CHANGELOG:
+  - 5.2 railties: Deprecate support for using a Rails::Application subclass to start Rails server
+  - 6.0 railties: Remove deprecated support to old config.ru that use the application class as argument of run
+
 ### Rails/DalliStore
 
 Use :mem_cache_store instead of :dalli_store.
@@ -814,6 +889,18 @@ Use :mem_cache_store instead of :dalli_store.
 
 ## Rails 6.0
 
+### ActionController/ForceSsl
+
+Replace the controller-level force_ssl with config.force_ssl = true.
+
+- Kind: deprecation
+- Deprecated in: 6.0
+- Removed in: 6.1
+- Fix: report only
+- CHANGELOG:
+  - 6.0 actionpack: Controller level force_ssl has been deprecated in favor of config.force_ssl
+  - 6.1 actionpack: Remove deprecated force_ssl at the controller level
+
 ### ActionController/RequestOptionsSplat
 
 Splat option hashes passed to test request helpers (Ruby 3).
@@ -822,6 +909,18 @@ Splat option hashes passed to test request helpers (Ruby 3).
 - Deprecated in: 6.0
 - Removed in: not removed
 - Fix: unsafe (`--fix-unsafe`)
+
+### ActionMailer/Receive
+
+ActionMailer::Base.receive was removed; process inbound mail with Action Mailbox.
+
+- Kind: deprecation
+- Deprecated in: 6.0
+- Removed in: 6.1
+- Fix: report only
+- CHANGELOG:
+  - 6.0 actionmailer: Deprecate ActionMailer::Base.receive in favor of Action Mailbox
+  - 6.1 actionmailer: Remove deprecated ActionMailer::Base.receive in favor of Action Mailbox
 
 ### ActiveRecord/AssociationOptionsHash
 
@@ -844,6 +943,17 @@ Use update/update! instead of update_attributes/update_attributes!.
   - 6.0 activerecord: Deprecate update_attributes/! in favor of update/!
   - 6.1 activerecord: Remove deprecated ActiveRecord::Base#update_attributes and #update_attributes!
 
+### ActiveRecord/WhereBlankStringAsNull
+
+where(column: "") no longer matches NULL on date, time, integer or uuid columns; use nil.
+
+- Kind: deprecation
+- Deprecated in: 6.0
+- Removed in: 6.0
+- Fix: report only
+- CHANGELOG:
+  - 6.0 activerecord: Don't allow where with invalid value matches to nil values (also in 5.2.3)
+
 ### ActiveRecord/WhereNotMultiple
 
 Split where.not with several conditions; its meaning changed in Rails 6.1.
@@ -854,6 +964,29 @@ Split where.not with several conditions; its meaning changed in Rails 6.1.
 - Fix: safe
 - CHANGELOG:
   - 6.0 activerecord: Deprecate where.not working as NOR and will be changed to NAND in Rails 6.1
+
+### ActiveSupport/StringNegativeLimit
+
+String#first/#last with a negative limit raise from Rails 6.1; slice the string instead.
+
+- Kind: deprecation
+- Deprecated in: 6.0
+- Removed in: 6.1
+- Fix: unsafe (`--fix-unsafe`)
+- CHANGELOG:
+  - 6.0 activesupport: Deprecate using negative limits in String#first and String#last
+  - 6.1 activesupport: String#first/#last raise ArgumentError for a negative limit (no CHANGELOG entry)
+
+### Routing/ResourceParamColon
+
+A resources param: option may not contain a colon; Rails 6.0 raises ArgumentError.
+
+- Kind: deprecation
+- Deprecated in: 6.0
+- Removed in: 6.0
+- Fix: report only
+- CHANGELOG:
+  - 6.0 actionpack: Raise an ArgumentError if a resource custom param contains a colon (:)
 
 ## Rails 6.1
 
@@ -972,6 +1105,19 @@ Use wait: :polynomially_longer in retry_on.
 - CHANGELOG:
   - 7.1 activejob: wait: :exponentially_longer is waiting polynomially longer; use wait: :polynomially_longer
   - 7.2 activejob: Remove deprecated :exponentially_longer value for the :wait in retry_on
+
+### ActiveRecord/IdAttributeAccess
+
+Use id / self.id = value instead of read_attribute(:id) / write_attribute(:id, value).
+
+- Kind: deprecation
+- Deprecated in: 7.1
+- Removed in: varies by setting (see the rule's table)
+- Fix: unsafe (`--fix-unsafe`)
+- CHANGELOG:
+  - 7.1 activerecord: Deprecate read_attribute(:id) returning the primary key if the primary key is not :id
+  - 7.2 activerecord: Remove deprecated support to ActiveRecord::Base#read_attribute(:id) to return the custom primary key value
+  - 8.2 activerecord: Deprecate write_attribute(:id, value) writing to the primary key
 
 ### ActiveRecord/SerializeCoder
 

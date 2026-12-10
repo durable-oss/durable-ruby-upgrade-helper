@@ -25,7 +25,10 @@ module DurableRubyUpgradeHelper
         # - +receiver+: see {MethodRenames#receiver_matches?}
         # - +args+: required argument count, nil for any
         # - +fix+: :safe, :unsafe, or :none
-        Entry = Struct.new(:from, :to, :receiver, :args, :deprecated, :removed, :fix, :hint, keyword_init: true)
+        # - +match+: optional Proc given the call node; the entry applies only
+        #   when it returns true (for checks on the arguments)
+        Entry = Struct.new(:from, :to, :receiver, :args, :deprecated, :removed, :fix, :hint, :match,
+                           keyword_init: true)
 
         # Relation methods; a call to one of these yields a relation.
         RELATION_METHODS = %i[
@@ -44,12 +47,13 @@ module DurableRubyUpgradeHelper
           # @param args [Integer, nil] required argument count
           # @param fix [Symbol] :safe, :unsafe, or :none
           # @param hint [String, nil] advice for the message, for report-only entries
+          # @param match [Proc, nil] extra condition on the call node
           # @return [void]
           # A declaration DSL: each keyword is one Entry field.
-          def rename(from, to = nil, receiver:, deprecated:, removed: nil, args: nil, fix: nil, hint: nil) # rubocop:disable Metrics/ParameterLists
+          def rename(from, to = nil, receiver:, deprecated:, removed: nil, args: nil, fix: nil, hint: nil, match: nil) # rubocop:disable Metrics/ParameterLists
             fix ||= to ? :safe : :none
             entries << Entry.new(from: from, to: to, receiver: receiver, args: args, deprecated: deprecated,
-                                 removed: removed, fix: fix, hint: hint).freeze
+                                 removed: removed, fix: fix, hint: hint, match: match).freeze
           end
 
           # @return [Array<Entry>]
@@ -75,6 +79,7 @@ module DurableRubyUpgradeHelper
         def applies?(entry, node)
           return false if entry.args && arguments(node).size != entry.args
           return false if entry.args == 0 && node.block.is_a?(Prism::BlockArgumentNode)
+          return false if entry.match && !entry.match.call(node)
 
           receiver_matches?(entry.receiver, node.receiver)
         end

@@ -15,9 +15,14 @@ module DurableRubyUpgradeHelper
           "5.0 activesupport: Deprecated Module#qualified_const_ in favour of the builtin Module#const_ methods",
           "5.1 activesupport: Remove deprecated method Module.local_constants",
           "5.1 activesupport: Remove deprecated methods Module.qualified_const_defined?, ...",
+          "5.2 activesupport: Deprecate Module#reachable? method",
+          "5.2 activesupport: Deprecate Inflections#acronym_regex (deprecate :acronym_regex, no CHANGELOG entry)",
+          "6.0 activesupport: Remove deprecated Module#reachable? method",
+          "6.0 activesupport: Remove deprecated #acronym_regex method from Inflections",
           "6.0 activesupport: Rename Module#parent, Module#parents, and Module#parent_name to module_parent, ...",
           "6.0 activesupport: Deprecate ActiveSupport::Multibyte::Unicode#downcase/upcase/swapcase in favor of String#downcase/upcase/swapcase",
           "6.0 activesupport: Deprecate ActiveSupport::Multibyte::Unicode#normalize and ActiveSupport::Multibyte::Chars#normalize in favor of String#unicode_normalize",
+          "6.0 activesupport: Deprecate ActiveSupport::Multibyte::Chars.consumes? in favor of String#is_utf8?",
           "6.0 activesupport: Deprecate ActiveSupport::Multibyte::Unicode#pack_graphemes(array) and #unpack_graphemes(string)",
           "6.1 activesupport: Remove deprecated Module#parent_name, Module#parent and Module#parents",
           "6.1 activesupport: Remove deprecated ActiveSupport::Multibyte::Chars#consumes? and ActiveSupport::Multibyte::Chars#normalize",
@@ -35,6 +40,14 @@ module DurableRubyUpgradeHelper
         # +str.mb_chars+, the receiver of Chars#normalize.
         MB_CHARS = lambda do |receiver|
           receiver.is_a?(Prism::CallNode) && receiver.name == :mb_chars && receiver.arguments.nil? && receiver.block.nil?
+        end
+
+        # +ActiveSupport::Inflector.inflections+ (with or without a locale) or
+        # +Inflections.instance+, the receivers of Inflections#acronym_regex.
+        INFLECTIONS = lambda do |receiver|
+          receiver.is_a?(Prism::CallNode) && receiver.block.nil? &&
+            (receiver.name == :inflections ||
+              (receiver.name == :instance && receiver.receiver&.slice&.end_with?("Inflections")))
         end
 
         # Unicode.downcase(str) => str.downcase
@@ -76,6 +89,11 @@ module DurableRubyUpgradeHelper
         rename :qualified_const_get, "const_get", receiver: :any, deprecated: "5.0", removed: "5.1"
         rename :qualified_const_defined?, "const_defined?", receiver: :any, deprecated: "5.0", removed: "5.1"
         rename :qualified_const_set, "const_set", receiver: :any, deprecated: "5.0", removed: "5.1"
+        rename :reachable?, receiver: :class_like, args: 0, deprecated: "5.2", removed: "6.0",
+                            hint: "inline its body: `!mod.anonymous? && mod.name.safe_constantize.equal?(mod)`"
+        rename :acronym_regex, receiver: INFLECTIONS, args: 0, deprecated: "5.2", removed: "6.0",
+                               hint: "build the pattern from `acronyms.values`, e.g. " \
+                                     "`Regexp.union(inflections.acronyms.values)`"
         rename :parent, "module_parent", receiver: :class_like, args: 0, deprecated: "6.0", removed: "6.1"
         rename :parent_name, "module_parent_name", receiver: :class_like, args: 0, deprecated: "6.0", removed: "6.1"
         rename :parents, "module_parents", receiver: :class_like, args: 0, deprecated: "6.0", removed: "6.1"
@@ -89,6 +107,9 @@ module DurableRubyUpgradeHelper
         rename :normalize, ->(node) { chars_normalize(node) }, receiver: MB_CHARS, args: 0, deprecated: "6.0",
                                                                removed: "6.1", fix: :unsafe,
                                                                hint: "use `unicode_normalize(:nfkc)`, Rails' default form"
+        # Rails 6.0's body; is_utf8?, which the deprecation suggests, also checks validity.
+        rename :consumes?, string_method("encoding.equal?(Encoding::UTF_8)"), receiver: "ActiveSupport::Multibyte::Chars",
+                                                                              args: 1, deprecated: "6.0", removed: "6.1"
         rename :pack_graphemes, receiver: UNICODE, deprecated: "6.0", removed: "6.1",
                                 hint: 'use `array.flatten.pack("U*")`'
         rename :unpack_graphemes, receiver: UNICODE, deprecated: "6.0", removed: "6.1",

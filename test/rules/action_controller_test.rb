@@ -136,4 +136,56 @@ class ActionControllerRulesTest < Minitest::Test
     assert_fix "ParamsExpect", "params.require(:post).permit({ meta: {} })\n",
                "params.expect(post: [{ meta: {} }])\n", path: CONTROLLER, unsafe: true
   end
+
+  def test_fragment_cache_key
+    source = "class PostsController < ApplicationController\n  fragment_cache_key \"v1\"\n  " \
+             "fragment_cache_key { current_user.id }\n\n  def key\n    fragment_cache_key(\"posts\")\n  end\nend\n"
+    expected = source.sub("fragment_cache_key(\"posts\")", "combined_fragment_cache_key(\"posts\")")
+    assert_fix "FragmentCacheKey", source, expected, path: "app/controllers/posts_controller.rb", unsafe: true
+    assert_equal 1, offenses_for("FragmentCacheKey", source, path: "app/controllers/posts_controller.rb").size
+    assert_fix "FragmentCacheKey", "<%= controller.fragment_cache_key(@post) %>\n",
+               "<%= controller.combined_fragment_cache_key(@post) %>\n", path: "app/views/posts/show.html.erb",
+                                                                         unsafe: true
+    assert_fix "FragmentCacheKey", "def k = fragment_cache_key(:a)\n", "def k = fragment_cache_key(:a)\n"
+  end
+
+  def test_force_ssl
+    path = "app/controllers/accounts_controller.rb"
+    source = "class AccountsController < ApplicationController\n  force_ssl\nend\n"
+    assert_equal 1, offenses_for("ForceSsl", source, path: path).size
+    scoped = offenses_for("ForceSsl", "class A < B\n  force_ssl only: :edit\nend\n", path: path)
+    assert_match(/does not carry over/, scoped.first.message)
+    assert_no_offense "ForceSsl", "def force_ssl?\n  force_ssl\nend\nconfig.force_ssl = true\n", path: path
+    assert_no_offense "ForceSsl", source, path: "config/application.rb"
+  end
+
+  def test_image_alt
+    path = "app/views/posts/show.html.erb"
+    offenses = offenses_for("ImageAlt", "<%= image_tag @src, alt: image_alt(@src) %>\n", path: path)
+    assert_equal(%w[5.2 6.0], [offenses.first.deprecated_in, offenses.first.removed_in])
+    assert_equal 1, offenses_for("ImageAlt", "helpers.image_alt(src)\n").size
+    assert_no_offense "ImageAlt", "photo.image_alt(src)\nimage_alt\n"
+  end
+
+  def test_record_tag_helper
+    Dir.mktmpdir do |dir|
+      source = "<%= div_for(@post, class: \"x\") do %>\n<% end %>\n<%= content_tag_for(:li, @posts) do |p| %>\n<% end %>\n"
+      assert_equal 2, offenses_for("RecordTagHelper", source, path: "#{dir}/app/views/a.html.erb", root: dir).size
+      assert_no_offense "RecordTagHelper", "x.div_for(post)\ndiv_for\n", path: "#{dir}/app/helpers/a.rb", root: dir
+    end
+    Dir.mktmpdir do |dir|
+      File.write("#{dir}/Gemfile.lock", "GEM\n  specs:\n    record_tag_helper (1.0.1)\n")
+      assert_no_offense "RecordTagHelper", "<%= div_for(@post) do %>\n<% end %>\n", path: "#{dir}/a.html.erb", root: dir
+    end
+  end
+
+  def test_mailer_receive
+    source = "class SupportMailer < ApplicationMailer\n  def receive(email)\n    Ticket.create!(body: email.body)\n  end\nend\n"
+    offenses = offenses_for("Receive", source, path: "app/mailers/support_mailer.rb")
+    assert_equal(%w[6.0 6.1], [offenses.first.deprecated_in, offenses.first.removed_in])
+    assert_equal 1, offenses.size
+    assert_equal 2, offenses_for("Receive", "SupportMailer.receive(STDIN.read)\nActionMailer::Base.receive(raw)\n",
+                                 path: "script/mail.rb").size
+    assert_no_offense "Receive", "class Socket\n  def receive(data) = data\nend\nqueue.receive(1)\nconn.receive(m)\n"
+  end
 end

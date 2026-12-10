@@ -14,6 +14,16 @@ module DurableRubyUpgradeHelper
           "4.1 activerecord: Removed deprecated method scoped",
           "5.0 activerecord: Deprecate Relation#uniq use Relation#distinct instead",
           "5.1 activerecord: Remove deprecated #uniq, #uniq!, and #uniq_value",
+          "5.2 activerecord: Deprecate set_state method in TransactionState",
+          "5.2 activerecord: Deprecate insert_fixtures; use insert_fixtures_set (no CHANGELOG entry)",
+          "5.2 activerecord: Deprecate SQLite3Adapter#valid_alter_table_type? (no CHANGELOG entry)",
+          "5.2 activerecord: Deprecate ActiveRecord::Migrator.migrations_path= (no CHANGELOG entry)",
+          "5.2 activerecord: Deprecate expand_hash_conditions_for_aggregates without replacement",
+          "6.0 activerecord: Remove deprecated #set_state from the transaction object",
+          "6.0 activerecord: Remove deprecated #insert_fixtures from the database adapters",
+          "6.0 activerecord: Remove deprecated ActiveRecord::ConnectionAdapters::SQLite3Adapter#valid_alter_table_type?",
+          "6.0 activerecord: Remove deprecated ActiveRecord::Migrator.migrations_path=",
+          "6.0 activerecord: Remove deprecated expand_hash_conditions_for_aggregates",
           "6.1 activerecord: The connection_config method has been deprecated, please use connection_db_config instead",
           "7.0 activerecord: Remove deprecated ActiveRecord::Base.connection_config",
           "7.1 activerecord: Calling Base.clear_all_connections!, ... is deprecated. Please call these methods on the connection handler directly",
@@ -34,6 +44,34 @@ module DurableRubyUpgradeHelper
         # The hash is frozen and its keys are symbols; code that mutates it breaks.
         rename :connection_config, "connection_db_config.configuration_hash", receiver: :model, args: 0,
                                                                               deprecated: "6.1", removed: "7.0", fix: :unsafe
+        # TransactionState#set_state(:rolledback / :committed / nil); other
+        # arguments are left alone, since state machines define set_state too.
+        TRANSACTION_STATES = { "rolledback" => "rollback!", "committed" => "commit!", nil => "nullify!" }.freeze
+        TRANSACTION_STATE = lambda do |node|
+          arg = node.arguments&.arguments&.first
+          (arg.is_a?(Prism::SymbolNode) && TRANSACTION_STATES.key?(arg.unescaped)) || arg.is_a?(Prism::NilNode)
+        end
+        # state.set_state(:committed) => state.commit!
+        # @param node [Prism::CallNode]
+        # @return [String]
+        def self.transaction_state(node)
+          arg = node.arguments.arguments.first
+          method = TRANSACTION_STATES[arg.is_a?(Prism::NilNode) ? nil : arg.unescaped]
+          node.receiver ? "#{node.receiver.slice}#{node.call_operator_loc.slice}#{method}" : method
+        end
+        rename :set_state, ->(node) { transaction_state(node) }, receiver: :any, args: 1, match: TRANSACTION_STATE,
+                                                                 deprecated: "5.2", removed: "6.0"
+        rename :insert_fixtures, receiver: :any, args: 2, deprecated: "5.2", removed: "6.0",
+                                 hint: "use `insert_fixtures_set({ table_name => rows })`, which also wraps the " \
+                                       "inserts in a transaction with referential integrity disabled"
+        rename :valid_alter_table_type?, receiver: :any, deprecated: "5.2", removed: "6.0",
+                                         hint: "there is no public replacement; Rails rebuilds the table itself " \
+                                               "when SQLite cannot ALTER a column type"
+        rename :migrations_path=, ->(node) { "#{node.receiver.slice}.migrations_paths = [#{node.arguments.arguments.first.slice}]" },
+               receiver: "ActiveRecord::Migrator", args: 1, deprecated: "5.2", removed: "6.0"
+        rename :expand_hash_conditions_for_aggregates, receiver: :any, args: 1, deprecated: "5.2", removed: "6.0",
+                                                       hint: "it has no replacement; `where` expands `composed_of` " \
+                                                             "attributes itself"
         %i[clear_active_connections! clear_reloadable_connections! clear_all_connections! flush_idle_connections!].each do |name|
           rename name, "connection_handler.#{name}", receiver: "ActiveRecord::Base", deprecated: "7.1", removed: "7.2"
         end

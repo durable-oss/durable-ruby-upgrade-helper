@@ -137,4 +137,53 @@ class OtherRulesTest < Minitest::Test
   def test_obsolete_gems_only_in_gemfiles
     assert_no_offense "ObsoleteGems", "gem \"quiet_assets\"\n", path: "lib/foo.rb"
   end
+
+  def test_resource_param_colon
+    path = "config/routes.rb"
+    source = "resources :users, param: \"name/:sneaky\"\nresource :profile, param: :\"a:b\"\n" \
+             "resources :posts, param: \"\#{prefix}:id\"\n"
+    assert_equal 3, offenses_for("ResourceParamColon", source, path: path).size
+    assert_no_offense "ResourceParamColon", "resources :users, param: :name\nresources :posts\n", path: path
+    assert_no_offense "ResourceParamColon", "resources :users, param: \"a:b\"\n", path: "app/models/x.rb"
+  end
+
+  def test_string_negative_limit
+    assert_fix "StringNegativeLimit", "name.first(-2)\ntitle.last(-1).strip\n", "name[0...-2]\ntitle[1..].strip\n",
+               unsafe: true
+    assert_fix "StringNegativeLimit", "name.first(-2)\n", "name.first(-2)\n"
+    assert_no_fix "StringNegativeLimit", "name&.first(-2)\n"
+    assert_equal(%w[6.0 6.1], offenses_for("StringNegativeLimit", "s.last(-3)\n").map { |o| [o.deprecated_in, o.removed_in] }.first)
+    assert_no_offense "StringNegativeLimit", "s.first(2)\ns.last\nfirst(-1)\ns.first(n)\nitems.first(-n)\n"
+  end
+
+  def test_removed_configuration_secret_token
+    path = "config/initializers/secret_token.rb"
+    source = "Blog::Application.config.secret_token = \"abc\"\nRails.application.config.secret_token = ENV[\"T\"]\n"
+    assert_fix "Rails/RemovedConfiguration", source, "", path: path
+    offense = offenses_for("Rails/RemovedConfiguration", source, path: path).first
+    assert_equal(%w[5.2 6.0], [offense.deprecated_in, offense.removed_in])
+  end
+
+  def test_removed_configuration_finalize_compiled_template_methods
+    source = "config.action_view.finalize_compiled_template_methods = false\n" \
+             "ActionView::Template.finalize_compiled_template_methods = false\n"
+    offenses = offenses_for("Rails/RemovedConfiguration", source, path: "config/environments/test.rb")
+    assert_equal(2, offenses.size)
+    assert(offenses.all? { |o| o.removed_in == "6.1" })
+  end
+
+  def test_config_ru_application_class
+    assert_fix "ConfigRuApplicationClass", "require_relative \"config/environment\"\nrun Blog::Application\n",
+               "require_relative \"config/environment\"\nrun Rails.application\n", path: "config.ru"
+    assert_fix "ConfigRuApplicationClass", "run ::Admin::Application\n", "run Rails.application\n", path: "config.ru"
+    assert_no_offense "ConfigRuApplicationClass", "run Rails.application\nrun MyRackApp\nrun Blog::Application.new\n",
+                      path: "config.ru"
+    assert_no_offense "ConfigRuApplicationClass", "run Blog::Application\n", path: "lib/tasks/x.rb"
+  end
+
+  def test_capify
+    assert_fix "Capify", "gem \"capistrano\"\ncapify!\n", "gem \"capistrano\"\nrun \"capify .\"\n",
+               path: "template.rb"
+    assert_no_offense "Capify", "deployer.capify!\ncapify!(:x)\n", path: "template.rb"
+  end
 end

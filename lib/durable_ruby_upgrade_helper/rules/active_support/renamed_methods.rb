@@ -26,7 +26,9 @@ module DurableRubyUpgradeHelper
           "6.0 activesupport: Deprecate ActiveSupport::Multibyte::Unicode#pack_graphemes(array) and #unpack_graphemes(string)",
           "6.1 activesupport: Remove deprecated Module#parent_name, Module#parent and Module#parents",
           "6.1 activesupport: Remove deprecated ActiveSupport::Multibyte::Chars#consumes? and ActiveSupport::Multibyte::Chars#normalize",
+          "6.1 activesupport: Deprecate ActiveSupport::Multibyte::Unicode.default_normalization_form",
           "6.1 activesupport: Remove deprecated ActiveSupport::Multibyte::Unicode.pack_graphemes, ... downcase, upcase and swapcase",
+          "7.0 activesupport: Remove deprecate ActiveSupport::Multibyte::Unicode.default_normalization_form",
           "7.0 activesupport: ActiveSupport::DescendantsTracker now mostly delegate to Class#descendants on Ruby 3.1 (direct_descendants deprecated)",
           "7.1 activesupport: DescendantsTracker#direct_descendants removed in 1aa24639f7 (no CHANGELOG entry)",
           "8.0 activesupport: Deprecate Benchmark.ms core extension",
@@ -110,6 +112,12 @@ module DurableRubyUpgradeHelper
         # Rails 6.0's body; is_utf8?, which the deprecation suggests, also checks validity.
         rename :consumes?, string_method("encoding.equal?(Encoding::UTF_8)"), receiver: "ActiveSupport::Multibyte::Chars",
                                                                               args: 1, deprecated: "6.0", removed: "6.1"
+        # Only Unicode.normalize and Chars#normalize read it, and 6.1 removed both.
+        rename :default_normalization_form=, receiver: UNICODE, args: 1, deprecated: "6.1", removed: "7.0",
+                                             hint: "delete it; nothing reads it since Rails 6.1 (pass the form " \
+                                                   "to `unicode_normalize` instead)"
+        rename :default_normalization_form, receiver: UNICODE, args: 0, deprecated: "6.1", removed: "7.0",
+                                            hint: "use the form you pass to `unicode_normalize` (Rails' default was :nfkc)"
         rename :pack_graphemes, receiver: UNICODE, deprecated: "6.0", removed: "6.1",
                                 hint: 'use `array.flatten.pack("U*")`'
         rename :unpack_graphemes, receiver: UNICODE, deprecated: "6.0", removed: "6.1",

@@ -39,6 +39,9 @@
   `ActiveRecord::Migrator.migrations_path = p` becomes
   `migrations_paths = [p]`; `insert_fixtures`, `valid_alter_table_type?`
   and `expand_hash_conditions_for_aggregates` are reported.
+- ActiveSupport/RenamedMethods reports
+  `ActiveSupport::Multibyte::Unicode.default_normalization_form` and its
+  setter (deprecated 6.1, removed 7.0); nothing reads it after 6.1.
 - New rule ActionMailer/Receive reports `def receive(email)` in a mailer and
   `SomeMailer.receive(raw)` calls (deprecated 6.0, removed 6.1 in favor of
   Action Mailbox).

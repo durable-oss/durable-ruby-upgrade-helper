@@ -130,6 +130,16 @@ class MethodRenamesTest < Minitest::Test
     assert_fix rule, source, source, unsafe: true
   end
 
+  def test_default_normalization_form
+    source = "ActiveSupport::Multibyte::Unicode.default_normalization_form = :c\n" \
+             "form = ActiveSupport::Multibyte::Unicode.default_normalization_form\n"
+    offenses = offenses_for("ActiveSupport/RenamedMethods", source)
+    assert_equal 2, offenses.size
+    assert(offenses.all? { |o| o.deprecated_in == "6.1" && o.removed_in == "7.0" })
+    assert_match(/delete it/, offenses.first.message)
+    assert_no_offense "ActiveSupport/RenamedMethods", "config.default_normalization_form = :c\n"
+  end
+
   def test_chars_consumes
     assert_fix "ActiveSupport/RenamedMethods",
                "ActiveSupport::Multibyte::Chars.consumes?(str)\nok = !ActiveSupport::Multibyte::Chars.consumes?(a + b)\n",

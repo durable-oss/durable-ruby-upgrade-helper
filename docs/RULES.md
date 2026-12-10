@@ -421,7 +421,9 @@ Replace renamed or removed Active Support core extensions.
   - 6.0 activesupport: Deprecate ActiveSupport::Multibyte::Unicode#pack_graphemes(array) and #unpack_graphemes(string)
   - 6.1 activesupport: Remove deprecated Module#parent_name, Module#parent and Module#parents
   - 6.1 activesupport: Remove deprecated ActiveSupport::Multibyte::Chars#consumes? and ActiveSupport::Multibyte::Chars#normalize
+  - 6.1 activesupport: Deprecate ActiveSupport::Multibyte::Unicode.default_normalization_form
   - 6.1 activesupport: Remove deprecated ActiveSupport::Multibyte::Unicode.pack_graphemes, ... downcase, upcase and swapcase
+  - 7.0 activesupport: Remove deprecate ActiveSupport::Multibyte::Unicode.default_normalization_form
   - 7.0 activesupport: ActiveSupport::DescendantsTracker now mostly delegate to Class#descendants on Ruby 3.1 (direct_descendants deprecated)
   - 7.1 activesupport: DescendantsTracker#direct_descendants removed in 1aa24639f7 (no CHANGELOG entry)
   - 8.0 activesupport: Deprecate Benchmark.ms core extension

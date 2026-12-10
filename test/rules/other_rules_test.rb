@@ -247,4 +247,12 @@ class OtherRulesTest < Minitest::Test
     assert_fix "Rails/RemovedConfiguration", kept, kept, path: path, unsafe: true
     assert_match(/update_all/, offenses_for("Rails/RemovedConfiguration", kept, path: path).first.message)
   end
+
+  def test_removed_configuration_allow_unsafe_raw_sql
+    path = "config/application.rb"
+    offense = offenses_for("Rails/RemovedConfiguration", "config.active_record.allow_unsafe_raw_sql = :deprecated\n",
+                           path: path).first
+    assert_equal(%w[6.1 7.0], [offense.deprecated_in, offense.removed_in])
+    assert_match(/Arel\.sql/, offense.message)
+  end
 end

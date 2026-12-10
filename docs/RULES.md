@@ -393,12 +393,14 @@ Use the current names of renamed Active Record methods.
   - 6.0 activerecord: Deprecate AbstractAdapter#supports_foreign_keys_in_create? (no CHANGELOG entry)
   - 6.0 activerecord: Deprecate PostgreSQLAdapter#supports_ranges? (no CHANGELOG entry)
   - 6.0 activerecord: Deprecate passing migrations_paths to assume_migrated_upto_version (no CHANGELOG entry)
+  - 6.0 activerecord: Deprecate ActiveRecord::Result#to_hash in favor of ActiveRecord::Result#to_a
   - 6.1 activerecord: The connection_config method has been deprecated, please use connection_db_config instead
   - 6.1 activerecord: Remove deprecated methods from ActiveRecord::ConnectionAdapters::DatabaseLimits
   - 6.1 activerecord: Remove deprecated ActiveRecord::ConnectionAdapters::AbstractAdapter#supports_multi_insert?
   - 6.1 activerecord: Remove deprecated AbstractAdapter#supports_foreign_keys_in_create?
   - 6.1 activerecord: Remove deprecated ActiveRecord::ConnectionAdapters::PostgreSQLAdapter#supports_ranges?
   - 6.1 activerecord: Remove deprecated migrations_path argument in assume_migrated_upto_version
+  - 6.1 activerecord: Remove deprecated ActiveRecord::Result#to_hash method
   - 7.0 activerecord: Remove deprecated ActiveRecord::Base.connection_config
   - 7.1 activerecord: Calling Base.clear_all_connections!, ... is deprecated. Please call these methods on the connection handler directly
   - 7.1 activerecord: Deprecate check_pending! in favor of check_all_pending!

@@ -172,6 +172,12 @@ class MethodRenamesTest < Minitest::Test
     assert_no_offense "ActiveRecord/RenamedMethods", "connection.assume_migrated_upto_version(version)\n"
   end
 
+  def test_result_to_hash
+    assert_fix "ActiveRecord/RenamedMethods", "rows = connection.select_all(sql).to_hash\nconn.exec_query(q, \"Q\").to_hash\n",
+               "rows = connection.select_all(sql).to_a\nconn.exec_query(q, \"Q\").to_a\n"
+    assert_no_offense "ActiveRecord/RenamedMethods", "params.to_hash\nresult.to_hash\n"
+  end
+
   def test_chars_consumes
     assert_fix "ActiveSupport/RenamedMethods",
                "ActiveSupport::Multibyte::Chars.consumes?(str)\nok = !ActiveSupport::Multibyte::Chars.consumes?(a + b)\n",

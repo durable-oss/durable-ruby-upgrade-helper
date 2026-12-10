@@ -1076,6 +1076,21 @@ Move combine_options: operations to the top level of the variant; Rails 6.1 remo
   - 6.0 activestorage: ImageProcessing transformer doesn't support :combine_options (deprecation warning, no CHANGELOG entry)
   - 6.1 activestorage: Remove deprecated support to pass :combine_options operations to ActiveStorage::Transformers::ImageProcessing
 
+### ActiveStorage/RenamedMethods
+
+Use url and create_and_upload! instead of service_url and create_after_upload!.
+
+- Kind: deprecation
+- Deprecated in: 6.0
+- Removed in: varies by setting (see the rule's table)
+- Fix: safe
+- CHANGELOG:
+  - 6.0 activestorage: Deprecate the MiniMagick variant backend in favor of image_processing (no CHANGELOG entry)
+  - 6.1 activestorage: Deprecate service_url methods in favour of url
+  - 6.1 activestorage: Remove deprecated ActiveStorage::Transformers::MiniMagickTransformer
+  - 6.1 activestorage: Replace Blob.create_after_upload! with Blob.create_and_upload! and deprecate the former
+  - 7.0 activestorage: Remove deprecated methods: build_after_upload, create_after_upload! in favor of create_and_upload!, and service_url in favor of url
+
 ### ActiveSupport/LoggerAfterInitialize
 
 Delete calls to the logger's after_initialize; Rails 6.1 removed it.
@@ -1145,19 +1160,6 @@ Use the ActiveModel::Errors API instead of hash methods.
 - CHANGELOG:
   - 6.1 activemodel: Encapsulate each validation error as an Error object
   - 7.0 activemodel: Remove deprecated support to delete errors from ActiveModel::Errors#messages
-
-### ActiveStorage/RenamedMethods
-
-Use url and create_and_upload! instead of service_url and create_after_upload!.
-
-- Kind: deprecation
-- Deprecated in: 6.1
-- Removed in: varies by setting (see the rule's table)
-- Fix: safe
-- CHANGELOG:
-  - 6.1 activestorage: Deprecate service_url methods in favour of url
-  - 6.1 activestorage: Replace Blob.create_after_upload! with Blob.create_and_upload! and deprecate the former
-  - 7.0 activestorage: Remove deprecated methods: build_after_upload, create_after_upload! in favor of create_and_upload!, and service_url in favor of url
 
 ### Rails/RaiseOnMissingTranslations
 

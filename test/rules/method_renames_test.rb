@@ -199,6 +199,14 @@ class MethodRenamesTest < Minitest::Test
     assert_no_offense rule, "configurations.configs_for(env_name: \"test\", name: \"primary\")\nspec_name\n"
   end
 
+  def test_mini_magick_transformer
+    source = "ActiveStorage::Transformers::MiniMagickTransformer.new(resize: \"100x100\").transform(file, format: \"png\")\n"
+    offense = offenses_for("ActiveStorage/RenamedMethods", source).first
+    assert_equal(%w[6.0 6.1], [offense.deprecated_in, offense.removed_in])
+    assert_match(/ImageProcessingTransformer/, offense.message)
+    assert_fix "ActiveStorage/RenamedMethods", source, source, unsafe: true
+  end
+
   def test_chars_consumes
     assert_fix "ActiveSupport/RenamedMethods",
                "ActiveSupport::Multibyte::Chars.consumes?(str)\nok = !ActiveSupport::Multibyte::Chars.consumes?(a + b)\n",

@@ -23,8 +23,8 @@ for the rules themselves.
 | Rails 5.0 |                16 |                   5 |         18 |
 | Rails 5.1 |                 3 |                   0 |          3 |
 | Rails 5.2 |                 7 |                   0 |          6 |
-| Rails 6.0 |                17 |                   0 |         12 |
-| Rails 6.1 |                 4 |                   0 |          4 |
+| Rails 6.0 |                18 |                   0 |         13 |
+| Rails 6.1 |                 3 |                   0 |          3 |
 | Rails 7.0 |                 4 |                   1 |          5 |
 | Rails 7.1 |                 8 |                   1 |          7 |
 | Rails 7.2 |                 1 |                   0 |          1 |

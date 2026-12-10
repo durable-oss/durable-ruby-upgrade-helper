@@ -52,6 +52,9 @@
   `connection.supports_ranges?` (removed in 6.1) to `true`.
 - ActiveRecord/RenamedMethods drops the `migrations_paths` argument of
   `assume_migrated_upto_version` (removed in 6.1).
+- ActiveStorage/RenamedMethods reports
+  `ActiveStorage::Transformers::MiniMagickTransformer.new` (removed in 6.1)
+  and points to `ImageProcessingTransformer`.
 - New rule ActiveStorage/CombineOptions: `variant(combine_options: { ... })`
   (removed in 6.1) has its operations moved to the top level, as 6.0 did
   with them.

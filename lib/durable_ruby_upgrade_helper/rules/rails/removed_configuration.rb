@@ -66,8 +66,7 @@ module DurableRubyUpgradeHelper
 
         SETTINGS = [
           { path: %w[whiny_nils=], deprecated: "4.0", removed: "4.1" },
-          { path: %w[threadsafe!], deprecated: "4.0", removed: "4.1",
-            hint: "set `config.eager_load = true` (and `config.cache_classes = true`) instead" },
+          { path: %w[threadsafe!], deprecated: "4.0", removed: "4.1", hint: "set `config.eager_load = true` (and `config.cache_classes = true`) instead" },
           { path: %w[active_record identity_map=], deprecated: "4.0", removed: "4.0" },
           { path: %w[active_record whitelist_attributes=], deprecated: "4.0", removed: "4.0" },
           { path: %w[active_record mass_assignment_sanitizer=], deprecated: "4.0", removed: "4.0" },
@@ -84,7 +83,8 @@ module DurableRubyUpgradeHelper
           { path: %w[action_view finalize_compiled_template_methods=], deprecated: "6.0", removed: "6.1", receivers: ["ActionView::Template"] },
           { path: %w[active_storage queue=], deprecated: "6.0", removed: "6.1",
             hint: "use `config.active_storage.queues.analysis` and `config.active_storage.queues.purge`" },
-          { path: %w[active_record sqlite3 represent_boolean_as_integer=], deprecated: "6.0", removed: "6.1" },
+          { path: %w[active_record sqlite3 represent_boolean_as_integer=], deprecated: "6.0", removed: "6.1", delete_when: %w[true],
+            hint: "6.1 stores SQLite booleans as 1/0, so first convert 't'/'f' rows (`where(\"col = 't'\").update_all(col: 1)`, 'f' to 0), then delete it" },
           { path: %w[action_dispatch return_only_media_type_on_content_type=], deprecated: "6.1", removed: "7.0",
             delete_when: %w[false], receivers: ["ActionDispatch::Response"] },
           { path: %w[active_job return_false_on_aborted_enqueue=], deprecated: "6.1", removed: "7.0",

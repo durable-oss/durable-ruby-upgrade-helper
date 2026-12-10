@@ -52,6 +52,10 @@
   `connection.supports_ranges?` (removed in 6.1) to `true`.
 - ActiveRecord/RenamedMethods drops the `migrations_paths` argument of
   `assume_migrated_upto_version` (removed in 6.1).
+- RemovedConfiguration no longer deletes
+  `config.active_record.sqlite3.represent_boolean_as_integer = false`: Rails
+  6.1 stores SQLite booleans as 1/0, so rows written as 't'/'f' stop
+  matching. It now says to convert them first; `= true` is still deleted.
 - New rule Rails/I18nFallbacksDefaultLocale: `config.i18n.fallbacks` set to
   a hash, `[]`, or an array starting with a hash stopped implying
   `I18n.default_locale` in Rails 6.1; the unsafe fix lists it first.

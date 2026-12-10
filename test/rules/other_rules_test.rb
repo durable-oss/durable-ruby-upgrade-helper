@@ -236,4 +236,15 @@ class OtherRulesTest < Minitest::Test
                       "config.i18n.fallbacks = true\nconfig.i18n.fallbacks = [:en]\nconfig.i18n.fallbacks = [:en, { de: :fr }]\n" \
                       "x.fallbacks = { de: :en }\n", path: path
   end
+
+  def test_removed_configuration_represent_boolean_as_integer
+    path = "config/application.rb"
+    source = "config.active_record.sqlite3.represent_boolean_as_integer = true\n"
+    offense = offenses_for("Rails/RemovedConfiguration", source, path: path).first
+    assert_equal(%w[6.0 6.1], [offense.deprecated_in, offense.removed_in])
+    assert_fix "Rails/RemovedConfiguration", source, "", path: path
+    kept = "config.active_record.sqlite3.represent_boolean_as_integer = false\n"
+    assert_fix "Rails/RemovedConfiguration", kept, kept, path: path, unsafe: true
+    assert_match(/update_all/, offenses_for("Rails/RemovedConfiguration", kept, path: path).first.message)
+  end
 end

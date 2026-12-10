@@ -40,9 +40,11 @@ module DurableRubyUpgradeHelper
           "6.1 activerecord: Remove deprecated ActiveRecord::Result#to_hash method",
           "6.1 activerecord: Deprecate map! and collect! on ActiveRecord::Result",
           "6.1 activerecord: Deprecate in_clause_length and allowed_index_name_length in DatabaseLimits",
+          "6.1 activerecord: Deprecate spec_name in favor of name on database configurations",
           "7.0 activerecord: Remove deprecated ActiveRecord::Base.connection_config",
           "7.0 activerecord: Remove deprecated ActiveRecord::Result#map! and ActiveRecord::Result#collect!",
           "7.0 activerecord: Remove deprecated ActiveRecord::Connection#in_clause_length and allowed_index_name_length",
+          "7.0 activerecord: Remove deprecated DatabaseConfig#spec_name and the :spec_name option of configs_for",
           "7.1 activerecord: Calling Base.clear_all_connections!, ... is deprecated. Please call these methods on the connection handler directly",
           "7.1 activerecord: Deprecate check_pending! in favor of check_all_pending!",
           "7.2 activerecord: Remove deprecated ActiveRecord::Base.clear_active_connections!",
@@ -129,6 +131,16 @@ module DurableRubyUpgradeHelper
         rename :in_clause_length, receiver: EXPLICIT, args: 0, deprecated: "6.1", removed: "7.0",
                                   hint: "it has no replacement; Rails' adapters returned nil (no limit), and Rails no " \
                                         "longer splits IN lists itself"
+        rename :spec_name, "name", receiver: EXPLICIT, args: 0, deprecated: "6.1", removed: "7.0"
+        # configs_for(spec_name: "primary") => configs_for(name: "primary")
+        SPEC_NAME_KEY = lambda do |node|
+          node.arguments&.arguments&.any? do |arg|
+            arg.is_a?(Prism::KeywordHashNode) && arg.elements.any? { |e| e.respond_to?(:key) && e.key.is_a?(Prism::SymbolNode) && e.key.unescaped == "spec_name" }
+          end
+        end
+        rename :configs_for, ->(node) { node.slice.sub(/\bspec_name:/, "name:") }, receiver: :any, match: SPEC_NAME_KEY,
+                                                                                   deprecated: "6.1", removed: "7.0",
+                                                                                   hint: "use `name:` instead of `spec_name:`"
         %i[clear_active_connections! clear_reloadable_connections! clear_all_connections! flush_idle_connections!].each do |name|
           rename name, "connection_handler.#{name}", receiver: "ActiveRecord::Base", deprecated: "7.1", removed: "7.2"
         end

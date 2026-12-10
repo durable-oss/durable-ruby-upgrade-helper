@@ -192,6 +192,13 @@ class MethodRenamesTest < Minitest::Test
     assert_match(/no replacement/, offense.message)
   end
 
+  def test_spec_name
+    rule = "ActiveRecord/RenamedMethods"
+    assert_fix rule, "db = ActiveRecord::Base.configurations.configs_for(env_name: \"test\", spec_name: \"primary\")\ndb.spec_name\n",
+               "db = ActiveRecord::Base.configurations.configs_for(env_name: \"test\", name: \"primary\")\ndb.name\n"
+    assert_no_offense rule, "configurations.configs_for(env_name: \"test\", name: \"primary\")\nspec_name\n"
+  end
+
   def test_chars_consumes
     assert_fix "ActiveSupport/RenamedMethods",
                "ActiveSupport::Multibyte::Chars.consumes?(str)\nok = !ActiveSupport::Multibyte::Chars.consumes?(a + b)\n",

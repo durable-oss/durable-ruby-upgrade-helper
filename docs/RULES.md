@@ -403,9 +403,11 @@ Use the current names of renamed Active Record methods.
   - 6.1 activerecord: Remove deprecated ActiveRecord::Result#to_hash method
   - 6.1 activerecord: Deprecate map! and collect! on ActiveRecord::Result
   - 6.1 activerecord: Deprecate in_clause_length and allowed_index_name_length in DatabaseLimits
+  - 6.1 activerecord: Deprecate spec_name in favor of name on database configurations
   - 7.0 activerecord: Remove deprecated ActiveRecord::Base.connection_config
   - 7.0 activerecord: Remove deprecated ActiveRecord::Result#map! and ActiveRecord::Result#collect!
   - 7.0 activerecord: Remove deprecated ActiveRecord::Connection#in_clause_length and allowed_index_name_length
+  - 7.0 activerecord: Remove deprecated DatabaseConfig#spec_name and the :spec_name option of configs_for
   - 7.1 activerecord: Calling Base.clear_all_connections!, ... is deprecated. Please call these methods on the connection handler directly
   - 7.1 activerecord: Deprecate check_pending! in favor of check_all_pending!
   - 7.2 activerecord: Remove deprecated ActiveRecord::Base.clear_active_connections!

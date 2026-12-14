@@ -12,21 +12,9 @@ module DurableRubyUpgradeHelper
     # @param offenses [Array<Offense>] offenses carrying a correction
     # @return [Array(String, Array<Offense>)] the new source and the offenses applied
     def apply(source, offenses)
-      accepted = []
-      applied = []
-      offenses.sort_by { |o| o.correction.edits.map(&:start_offset).min }.each do |offense|
-        edits = offense.correction.edits
-        next if edits.any? { |e| accepted.any? { |a| a.overlaps?(e) } }
-
-        accepted.concat(edits)
-        applied << offense
-      end
-
-      buffer = source.b
-      accepted.sort_by { |e| [-e.start_offset, -e.end_offset] }.each do |edit|
-        buffer[edit.start_offset...edit.end_offset] = edit.text.b
-      end
-      [buffer.force_encoding(source.encoding), applied]
+      by_correction = offenses.to_h { |offense| [offense.correction, offense] }.compare_by_identity
+      new_source, applied = DurableRubyCodeEdit::Rewriter.apply(source, offenses.map(&:correction))
+      [new_source, applied.map { |correction| by_correction[correction] }]
     end
   end
 end

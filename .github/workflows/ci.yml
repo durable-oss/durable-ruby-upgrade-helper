@@ -76,7 +76,7 @@ jobs:
       - name: Build the gem and run its executable from the package
         run: |
           gem build durable-ruby-upgrade-helper.gemspec
-          gem install --local durable-ruby-upgrade-helper-*.gem
+          gem install durable-ruby-upgrade-helper-*.gem
           ruby-upgrade-helper --version
           ruby-upgrade-helper --list-rules > /dev/null
       - name: Build the container image and run it

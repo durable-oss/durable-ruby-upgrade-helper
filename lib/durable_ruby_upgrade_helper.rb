@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "prism"
+require "durable_ruby_code_edit"
 require_relative "durable_ruby_upgrade_helper/version"
 
 # Scans Ruby and Rails projects for code that newer releases of Ruby, Rails,
@@ -15,14 +16,20 @@ module DurableRubyUpgradeHelper
   autoload :Error,              "#{__dir__}/durable_ruby_upgrade_helper/error"
   autoload :ConfigurationError, "#{__dir__}/durable_ruby_upgrade_helper/error"
   autoload :UnknownRuleError,   "#{__dir__}/durable_ruby_upgrade_helper/error"
-  autoload :Edit,               "#{__dir__}/durable_ruby_upgrade_helper/edit"
+  # Byte-offset edits, the ERB transform, and the unified diff come from
+  # durable-ruby-code-edit; these names stay for existing callers.
+  Edit = DurableRubyCodeEdit::Edit
+  Erb = DurableRubyCodeEdit::Erb
+  Diff = DurableRubyCodeEdit::Diff
+
   autoload :Correction,         "#{__dir__}/durable_ruby_upgrade_helper/correction"
   autoload :Corrector,          "#{__dir__}/durable_ruby_upgrade_helper/corrector"
   autoload :Offense,            "#{__dir__}/durable_ruby_upgrade_helper/offense"
-  autoload :Erb,                "#{__dir__}/durable_ruby_upgrade_helper/erb"
   autoload :SourceFile,         "#{__dir__}/durable_ruby_upgrade_helper/source_file"
   autoload :Lifecycle,          "#{__dir__}/durable_ruby_upgrade_helper/lifecycle"
   autoload :Versions,           "#{__dir__}/durable_ruby_upgrade_helper/versions"
+  autoload :RailsVersion,       "#{__dir__}/durable_ruby_upgrade_helper/rails_version"
+  autoload :RubyVersion,        "#{__dir__}/durable_ruby_upgrade_helper/ruby_version"
   autoload :Rule,               "#{__dir__}/durable_ruby_upgrade_helper/rule"
   autoload :Registry,           "#{__dir__}/durable_ruby_upgrade_helper/registry"
   autoload :Config,             "#{__dir__}/durable_ruby_upgrade_helper/config"
@@ -31,7 +38,6 @@ module DurableRubyUpgradeHelper
   autoload :FileResult,         "#{__dir__}/durable_ruby_upgrade_helper/report"
   autoload :Report,             "#{__dir__}/durable_ruby_upgrade_helper/report"
   autoload :RulesDoc,           "#{__dir__}/durable_ruby_upgrade_helper/rules_doc"
-  autoload :Diff,               "#{__dir__}/durable_ruby_upgrade_helper/diff"
   autoload :CLI,                "#{__dir__}/durable_ruby_upgrade_helper/cli"
   autoload :Formatters,         "#{__dir__}/durable_ruby_upgrade_helper/formatters"
   autoload :Lockfiles,          "#{__dir__}/durable_ruby_upgrade_helper/lockfiles"

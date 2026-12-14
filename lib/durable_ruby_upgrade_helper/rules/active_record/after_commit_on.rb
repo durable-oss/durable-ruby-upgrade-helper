@@ -30,7 +30,7 @@ module DurableRubyUpgradeHelper
 
           add_offense(node.message_loc, message: "Use `#{callback}` (Rails #{version}+).", deprecated_in: version) do |c|
             c.replace(node.message_loc, callback)
-            remove_list_element(c, arguments(node)[0..-2] + hash.elements, pair)
+            c.remove_list_element(arguments(node)[0..-2] + hash.elements, pair)
           end
         end
 

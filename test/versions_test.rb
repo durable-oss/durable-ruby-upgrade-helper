@@ -41,15 +41,4 @@ class VersionsTest < Minitest::Test
       refute versions.key?("activesupport"), "nested dependency lines are not specs"
     end
   end
-
-  def test_detect_ruby_fallbacks
-    Dir.mktmpdir do |dir|
-      File.write("#{dir}/Gemfile", "source \"https://rubygems.org\"\nruby \"~> 3.3.0\"\n")
-      assert_equal "3.3.0", Versions.detect(dir)["ruby"]
-      File.write("#{dir}/.tool-versions", "nodejs 20.1.0\nruby 3.1.4\n")
-      assert_equal "3.1.4", Versions.detect(dir)["ruby"]
-      File.write("#{dir}/.ruby-version", "ruby-3.0.6\n")
-      assert_equal "3.0.6", Versions.detect(dir)["ruby"]
-    end
-  end
 end

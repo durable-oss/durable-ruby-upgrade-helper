@@ -12,10 +12,6 @@ module DurableRubyUpgradeHelper
 
     NAME = /\A[A-Za-z0-9][\w.-]*\z/
     LABELS = { "ruby" => "Ruby", "rails" => "Rails" }.freeze
-    # Rails ships as gems that share one version; a project that locks only
-    # some of them (activerecord without rails, say) still runs that Rails.
-    RAILS_COMPONENTS = %w[railties activesupport activemodel activerecord actionpack actionview
-                          activejob actionmailer actioncable activestorage actionmailbox actiontext].freeze
 
     # @param name [String]
     # @return [String] "Ruby", "Rails", or the gem name unchanged
@@ -41,8 +37,8 @@ module DurableRubyUpgradeHelper
     end
 
     # Reads the versions a project runs today: every gem in its Gemfile.lock,
-    # and Ruby from the lockfile's RUBY VERSION, .ruby-version, .tool-versions,
-    # or the Gemfile's +ruby+ line, in that order.
+    # Rails as {RailsVersion} finds it there, and Ruby as {RubyVersion} finds
+    # it.
     #
     # @param root [String] project root
     # @return [Versions]
@@ -51,12 +47,8 @@ module DurableRubyUpgradeHelper
       lock = File.join(root, "Gemfile.lock")
       lock_text = File.file?(lock) ? File.read(lock) : ""
       lock_text.scan(/^ {4}([\w.-]+) \(([^)\s-]+)[^)]*\)$/) { |name, version| found[name] ||= version }
-      found["rails"] ||= found.values_at(*RAILS_COMPONENTS).compact.first
-      ruby = lock_text[/^RUBY VERSION\n\s+ruby (\d[\d.]*)/, 1] ||
-             read_first(root, ".ruby-version", /\A\s*(?:ruby-)?(\d+(?:\.\d+)*)/) ||
-             read_first(root, ".tool-versions", /^ruby\s+(\d+(?:\.\d+)*)/) ||
-             read_first(root, "Gemfile", /^\s*ruby\s*\(?\s*["'](?:~>\s*|>=\s*)?(\d+(?:\.\d+)*)/)
-      found["ruby"] = ruby if ruby
+      found["rails"] = RailsVersion.detect(found)
+      found["ruby"] = RubyVersion.detect(root, lock_text)
       new(found.compact, what: "detected version")
     end
 
@@ -71,12 +63,6 @@ module DurableRubyUpgradeHelper
       end
     end
     private_class_method :pairs
-
-    def self.read_first(root, file, pattern)
-      path = File.join(root, file)
-      File.file?(path) ? File.read(path)[pattern, 1] : nil
-    end
-    private_class_method :read_first
 
     # @param versions [Hash{String => String}]
     # @param what [String] for error messages

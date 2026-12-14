@@ -43,7 +43,9 @@ Or add it to the Gemfile of the project you are upgrading (on Ruby 3.1+):
 gem "durable-ruby-upgrade-helper", require: false, group: :development
 ```
 
-It depends on the `prism` gem (1.x or 2.x), which Ruby 3.3 and later bundle.
+It depends on the `prism` gem (1.x or 2.x), which Ruby 3.3 and later bundle,
+and on [durable-ruby-code-edit](https://github.com/durable-oss/durable-ruby-code-edit),
+which makes the source edits.
 
 ### Standalone binary (Linux x86_64)
 

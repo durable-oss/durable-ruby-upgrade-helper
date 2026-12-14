@@ -20,7 +20,7 @@ module DurableRubyUpgradeHelper
 
           add_offense(pair.key, message: "`render text:` was removed in Rails 5.1; use `render plain:` " \
                                          "(text/plain) or `render html:` (text/html).") do |c|
-            rename_key(c, pair, "plain")
+            c.rename_key(pair, "plain")
           end
         end
       end

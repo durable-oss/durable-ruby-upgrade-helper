@@ -2,41 +2,13 @@
 
 module DurableRubyUpgradeHelper
   class Rule
-    # Edits that several rules make to hashes and argument lists, written
-    # into a {Correction}. Private to rules.
+    # Rails-specific edits that several rules make, written into a
+    # {Correction}. Key renames and list removals are methods of the
+    # correction itself. Private to rules.
     module Edits
       include NodeQueries
 
       private
-
-      # Rewrites a symbol or string key, keeping its style (+key:+, +:key =>+,
-      # +"key":+, +"key" =>+): only the name inside changes.
-      def rename_key(correction, assoc, new_name)
-        key = assoc.key
-        correction.replace(key.is_a?(Prism::SymbolNode) ? key.value_loc : key.content_loc, new_name)
-      end
-
-      # Removes one element of a comma-separated list along with its separator.
-      def remove_list_element(correction, siblings, element)
-        index = siblings.index(element)
-        if index.positive?
-          correction.remove(siblings[index - 1].location.end_offset...element.location.end_offset)
-        elsif siblings.size > 1
-          correction.remove(element.location.start_offset...siblings[1].location.start_offset)
-        else
-          correction.remove(element)
-        end
-      end
-
-      # Removes several elements of one comma-separated list in a single edit set.
-      # Adjacent removals would otherwise produce overlapping edits.
-      def remove_list_elements(correction, siblings, elements)
-        return remove_list_element(correction, siblings, elements.first) if elements.size == 1
-
-        kept = siblings - elements
-        span = siblings.first.location.start_offset...siblings.last.location.end_offset
-        correction.replace(span, kept.map(&:slice).join(", "))
-      end
 
       # Moves +moves+ ([[pair, new_key], ...]) from an options hash into its
       # +data:+ hash, creating +data: { ... }+ when there is none.
@@ -50,7 +22,7 @@ module DurableRubyUpgradeHelper
         end
         return false unless data.value.is_a?(Prism::HashNode)
 
-        remove_list_elements(correction, hash.elements, moves.map(&:first))
+        correction.remove_list_elements(hash.elements, moves.map(&:first))
         inner = data.value.elements
         if inner.empty?
           correction.replace(data.value, "{ #{moved_text} }")

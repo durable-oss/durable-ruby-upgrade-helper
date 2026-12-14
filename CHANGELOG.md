@@ -1,6 +1,13 @@
 # Changelog
 
 ## [Unreleased]
+- The source-editing code moved to a new gem, durable-ruby-code-edit, which
+  this gem now depends on. `Edit`, `Erb`, and `Diff` are now aliases for its
+  classes; `Correction` is a subclass of its `EditSet`; `SourceFile` is a
+  subclass of its `Document`. Rules call `rename_key`,
+  `remove_list_element`, and `remove_list_elements` on the correction
+  (`c.rename_key(pair, "plain")`) instead of as private helpers taking the
+  correction as their first argument.
 - New rule ActiveRecord/WhereLiteralCondition: `where(1)`, `where(0)`,
   `where(1.5)`, `where(Math::PI)` and `where.not(1)` become `all` or `none`.
   Rails 3.0 to 4.1 sent them to the database as `WHERE (1)`; Rails 4.2

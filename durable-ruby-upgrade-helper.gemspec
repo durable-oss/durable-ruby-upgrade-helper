@@ -33,6 +33,7 @@ Gem::Specification.new do |spec|
   spec.executables = ["ruby-upgrade-helper"]
   spec.require_paths = ["lib"]
 
+  spec.add_dependency "durable-ruby-code-edit", "~> 0.5"
   # Tested in CI against the oldest and newest versions in this range.
   spec.add_dependency "prism", ">= 1.0", "< 3"
 end

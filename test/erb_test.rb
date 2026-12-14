@@ -3,15 +3,6 @@
 class ErbTest < Minitest::Test
   VIEW = "app/views/posts/show.html.erb"
 
-  def test_transform_keeps_offsets_and_parses
-    template = "<h1>Ünï <%= @post.title %></h1>\n<%# note %>\n<% if a -%>\n  <%== raw %>\n<% end %>\n<%%= lit %>\n"
-    ruby = DurableRubyUpgradeHelper::Erb.to_ruby(template)
-    assert_equal template.bytesize, ruby.bytesize
-    assert_empty Prism.parse(ruby).errors
-    refute_includes ruby, "note"
-    refute_includes ruby, "lit"
-  end
-
   def test_fixes_apply_to_templates
     source = "<p><%= post.created_at.to_s(:short) %></p>\n<%= link_to \"Delete\", post, confirm: \"Sure?\" %>\n"
     assert_fix "ToFormattedString", source, source.sub("to_s(:short)", "to_fs(:short)"), path: VIEW

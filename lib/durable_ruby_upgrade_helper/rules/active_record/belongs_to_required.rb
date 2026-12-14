@@ -25,7 +25,7 @@ module DurableRubyUpgradeHelper
             end
           when Prism::TrueNode
             add_offense(pair, message: "`required: true` is the default since Rails 5.0; remove it.") do |c|
-              remove_list_element(c, [*positional_arguments(node), *hash.elements], pair)
+              c.remove_list_element([*positional_arguments(node), *hash.elements], pair)
             end
           else
             add_offense(pair, message: "Replace `required:` with `optional:` (inverted) for Rails 5.0+.")

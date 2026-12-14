@@ -22,7 +22,7 @@ module DurableRubyUpgradeHelper
 
           add_offense(hash, message: "On Ruby 3 a braced hash here is passed as the scope and raises; drop the braces.") do |c|
             if hash.elements.empty?
-              remove_list_element(c, args, hash)
+              c.remove_list_element(args, hash)
             else
               c.replace(hash, hash.elements.map(&:slice).join(", "))
             end

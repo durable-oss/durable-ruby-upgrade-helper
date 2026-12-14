@@ -31,7 +31,7 @@ module DurableRubyUpgradeHelper
 
           third_key = integration ? "headers" : "session"
           add_offense(node, message: message(params, third, third_key)) do |c|
-            params.is_a?(Prism::NilNode) ? remove_list_element(c, arguments(node), params) : wrap(c, params, "params")
+            params.is_a?(Prism::NilNode) ? c.remove_list_element(arguments(node), params) : wrap(c, params, "params")
             wrap(c, third, third_key) if third
           end
         end

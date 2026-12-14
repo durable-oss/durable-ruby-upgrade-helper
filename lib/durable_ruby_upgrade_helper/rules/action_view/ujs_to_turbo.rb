@@ -71,7 +71,7 @@ module DurableRubyUpgradeHelper
             if data.value.elements.size == 1
               c.replace(data, form)
             else
-              remove_list_element(c, data.value.elements, pair)
+              c.remove_list_element(data.value.elements, pair)
               c.insert_after(hash.elements.last, ", #{form}")
             end
           end
@@ -83,7 +83,7 @@ module DurableRubyUpgradeHelper
           return unless pair
 
           add_offense(pair.key, message: "Under Turbo, use `data: { #{new_key}: ... }` instead of `#{old_key}:`.") do |c|
-            rename_key(c, pair, new_key)
+            c.rename_key(pair, new_key)
           end
         end
       end

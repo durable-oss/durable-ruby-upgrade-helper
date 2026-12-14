@@ -327,8 +327,3 @@
 - `--modernize` (and `modernize: true` in config) enables rules for code that
   still works but has a newer idiom; they no longer run by default.
 - Offenses carry their own Rails version, so `--target` filters per setting.
-
-## [0.1.0] - 2026-12-08
-- Initial release: 29 rules covering Rails 4.0 through 8.0, `--scan`, `--fix`,
-  `--fix-unsafe`, `--diff`, `--target`, `--only`/`--except`, text and JSON
-  output, per-line disable comments, and `.ruby-upgrade-helper.yml`.

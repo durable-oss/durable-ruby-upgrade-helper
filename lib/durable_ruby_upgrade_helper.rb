@@ -15,7 +15,7 @@ module DurableRubyUpgradeHelper
   autoload :Error,              "#{__dir__}/durable_ruby_upgrade_helper/error"
   autoload :ConfigurationError, "#{__dir__}/durable_ruby_upgrade_helper/error"
   autoload :UnknownRuleError,   "#{__dir__}/durable_ruby_upgrade_helper/error"
-  autoload :Edit,               "#{__dir__}/durable_ruby_upgrade_helper/correction"
+  autoload :Edit,               "#{__dir__}/durable_ruby_upgrade_helper/edit"
   autoload :Correction,         "#{__dir__}/durable_ruby_upgrade_helper/correction"
   autoload :Corrector,          "#{__dir__}/durable_ruby_upgrade_helper/corrector"
   autoload :Offense,            "#{__dir__}/durable_ruby_upgrade_helper/offense"

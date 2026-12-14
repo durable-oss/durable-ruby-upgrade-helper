@@ -8,12 +8,14 @@ module DurableRubyUpgradeHelper
   # Mode comes from flags: --scan reports offenses, --fix corrects them, and
   # both together do both. With neither, it scans. {Options} parses the flags.
   class CLI
-    EXIT_CLEAN = 0
-    EXIT_OFFENSES = 1
-    # Bad option, config file, rule name, or path: nothing was checked.
-    EXIT_ERROR = 2
-    # A bug in this tool: a rule raised, or something else failed unexpectedly.
-    EXIT_BUG = 3
+    EXIT_CODES = {
+      clean: 0,
+      offenses: 1,
+      # Bad option, config file, rule name, or path: nothing was checked.
+      error: 2,
+      # A bug in this tool: a rule raised, or something else failed unexpectedly.
+      bug: 3
+    }.freeze
     BUG_REPORT_URL = "https://github.com/durable-oss/durable-ruby-upgrade-helper/issues"
 
     # @param argv [Array<String>]
@@ -43,20 +45,20 @@ module DurableRubyUpgradeHelper
       execute(paths.empty? ? ["."] : paths)
     rescue OptionParser::ParseError, Error => e
       @err.puts "ruby-upgrade-helper: #{input_error_message(e)}"
-      EXIT_ERROR
+      EXIT_CODES.fetch(:error)
     rescue StandardError => e
       raise if @settings&.debug
 
       @err.puts "ruby-upgrade-helper: internal error: #{e.class}: #{e.message}"
       @err.puts bug_report_hint
-      EXIT_BUG
+      EXIT_CODES.fetch(:bug)
     end
 
     private
 
     def print_message
       @out.puts @settings.message
-      EXIT_CLEAN
+      EXIT_CODES.fetch(:clean)
     end
 
     def execute(paths)
@@ -111,12 +113,12 @@ module DurableRubyUpgradeHelper
     # if the files it did inspect are clean.
     def exit_status(report)
       failed = report.rule_errors
-      return report.clean? ? EXIT_CLEAN : EXIT_OFFENSES if failed.empty?
+      return report.clean? ? EXIT_CODES.fetch(:clean) : EXIT_CODES.fetch(:offenses) if failed.empty?
 
       failed.each { |file| print_backtrace(file.rule_error) } if @settings.debug
       @err.puts "ruby-upgrade-helper: skipped #{failed.size} file(s) because a rule failed."
       @err.puts bug_report_hint
-      EXIT_BUG
+      EXIT_CODES.fetch(:bug)
     end
 
     def print_backtrace(rule_error)
@@ -147,7 +149,7 @@ module DurableRubyUpgradeHelper
           @out.puts format("  %-#{width}s  %-12s  %-10s  %s", rule.rule_id, status(rule), fix, rule.summary)
         end
       end
-      EXIT_CLEAN
+      EXIT_CODES.fetch(:clean)
     end
 
     def status(rule)

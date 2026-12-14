@@ -53,7 +53,7 @@ has a single-file executable with Ruby inside, built with
 glibc 2.31 or later (Ubuntu 20.04, Debian 11, RHEL 9, and newer).
 
 ```bash
-version=0.2.0   # the release you want
+version=0.5.0   # the release you want
 base=https://github.com/durable-oss/durable-ruby-upgrade-helper/releases/download/v$version
 curl -LO "$base/ruby-upgrade-helper-$version-linux-x86_64"
 curl -LO "$base/ruby-upgrade-helper-$version-linux-x86_64.sha256"

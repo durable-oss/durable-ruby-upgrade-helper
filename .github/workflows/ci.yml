@@ -19,6 +19,16 @@ jobs:
           bundler-cache: true
       - run: bundle exec rake rubocop doc:check
 
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+      - run: bundle exec rake audit
+
   test:
     name: test (Ruby ${{ matrix.ruby }}${{ matrix.prism && format(', prism {0}', matrix.prism) || '' }})
     runs-on: ubuntu-latest

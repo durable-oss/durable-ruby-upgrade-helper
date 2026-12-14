@@ -15,10 +15,13 @@ class RubyRulesTest < Minitest::Test
     assert_fix "Taint", "ok unless @str.tainted?\n", "ok unless false\n", unsafe: true
     assert_no_fix "Taint", "fetch(x).tainted?\n"
     assert_no_offense "Taint", "taint(x)\nuser.trust(level)\n"
+    # A bare call is reported; deleting the statement is left to a person.
+    assert_no_fix "Taint", "taint\n"
   end
 
   def test_safe_level
     assert_equal 2, offenses_for("SafeLevel", "$SAFE = 1\nputs $SAFE\n").size
+    assert_equal 2, offenses_for("SafeLevel", "$SAFE += 1\n$SAFE ||= 1\n").size
     assert_no_offense "SafeLevel", "$SAFE_MODE = 1\n"
   end
 
@@ -49,13 +52,16 @@ class RubyRulesTest < Minitest::Test
   def test_proc_without_block
     offenses = offenses_for("ProcWithoutBlock", "def a = proc\ndef b = Proc.new\ndef c = lambda\n")
     assert_equal %w[3.0 3.0 2.7], offenses.map(&:removed_in)
-    assert_no_offense "ProcWithoutBlock", "proc { 1 }\nProc.new(&b)\nlambda { }\nproc = 1\nx.proc\n"
+    assert_no_offense "ProcWithoutBlock", "proc { 1 }\nProc.new(&b)\nlambda { }\nproc = 1\nx.proc\nSet.new\n"
   end
 
   def test_lambda_block_argument
     assert_fix "LambdaBlockArgument", "def m(&block) = lambda(&block).call\n", "def m(&block) = block.call\n"
     assert_no_fix "LambdaBlockArgument", "def m(&) = lambda(&)\n"
     assert_no_offense "LambdaBlockArgument", "lambda(&:upcase)\nlambda(&method(:puts))\nlambda { }\n"
+    assert_fix "LambdaBlockArgument", "handler = lambda &block\n", "handler = block\n"
+    assert_fix "LambdaBlockArgument", "Kernel.lambda(&block)\n", "block\n"
+    assert_no_offense "LambdaBlockArgument", "dsl.lambda(&block)\n"
   end
 
   def test_open_pipe
@@ -64,6 +70,8 @@ class RubyRulesTest < Minitest::Test
                unsafe: true
     assert_no_fix "OpenPipe", "IO.read(\"|date\")\n"
     assert_no_offense "OpenPipe", "open(\"a|b\")\nFile.read(\"|x\")\nopen(path)\n"
+    # File.open never spawned a process.
+    assert_no_offense "OpenPipe", "File.open(\"|x\")\n"
   end
 
   def test_extracted_libraries
@@ -82,6 +90,11 @@ class RubyRulesTest < Minitest::Test
       assert_includes offenses.first.message, "gem \"base64\""
       assert_includes offenses[2].message, "gem \"nkf\""
     end
+    Dir.mktmpdir do |dir|
+      offenses = offenses_for("ExtractedLibraries", "require \"cgi\"\n", path: "#{dir}/a.rb")
+      assert_includes offenses.first.message, "`require \"cgi/escape\"` is enough"
+      assert_no_offense "ExtractedLibraries", "require lib\nrequire \"webrick\", \"x\"\n", path: "#{dir}/b.rb"
+    end
   end
 
   def test_psych_positional_arguments
@@ -92,6 +105,7 @@ class RubyRulesTest < Minitest::Test
                "Psych.safe_load(s, permitted_classes: [Symbol], symbolize_names: true)\n"
     assert_fix "PsychPositionalArguments", "YAML.load(s, path)\n", "YAML.load(s, filename: path)\n"
     assert_no_offense "PsychPositionalArguments", "YAML.safe_load(s, permitted_classes: [Date])\nYAML.load(s)\n"
+    assert_no_offense "PsychPositionalArguments", "YAML.safe_load(s, *options)\n"
   end
 
   def test_erb_positional_arguments
@@ -100,6 +114,7 @@ class RubyRulesTest < Minitest::Test
                "ERB.new(str, trim_mode: \"%<>\", eoutvar: \"@out\")\n"
     assert_fix "ErbPositionalArguments", "ERB.new(str, nil)\n", "ERB.new(str)\n"
     assert_no_offense "ErbPositionalArguments", "ERB.new(str, trim_mode: \"-\")\nERB.new(str)\n"
+    assert_no_offense "ErbPositionalArguments", "ERB.new(str, *args)\n"
   end
 
   def test_object_space_id2ref

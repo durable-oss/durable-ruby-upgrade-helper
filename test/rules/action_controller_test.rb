@@ -45,6 +45,11 @@ class ActionControllerRulesTest < Minitest::Test
     assert_no_offense "RedirectToBack", "redirect_to root_path\nredirect_to :index\n", path: CONTROLLER
   end
 
+  def test_redirect_to_back_with_a_block_or_options_variable_is_reported_not_fixed
+    assert_no_fix "RedirectToBack", "redirect_to(:back) { |url| url }\n", path: CONTROLLER
+    assert_no_fix "RedirectToBack", "redirect_to :back, flash_options\n", path: CONTROLLER
+  end
+
   def test_http_positional_arguments
     path = "test/controllers/posts_controller_test.rb"
     assert_fix "HttpPositionalArguments", "get :show, id: 1, format: :json\n",
@@ -76,6 +81,19 @@ class ActionControllerRulesTest < Minitest::Test
                path: "test/controllers/posts_controller_test.rb"
     assert_no_offense "HttpPositionalArguments", "get :show, nil\n", path: "test/controllers/posts_controller_test.rb"
     assert_no_offense "HttpPositionalArguments", "get show_path, { id: 1 }\n", path: "test/controllers/posts_controller_test.rb"
+  end
+
+  def test_http_positional_arguments_path_string_marks_an_integration_test
+    # A "/path" first argument means an integration test even outside test/integration.
+    assert_fix "HttpPositionalArguments", "get \"/posts\", { page: 2 }, { \"X\" => 1 }\n",
+               "get \"/posts\", params: { page: 2 }, headers: { \"X\" => 1 }\n",
+               path: "test/controllers/posts_controller_test.rb"
+  end
+
+  def test_http_positional_arguments_several_calls_in_a_functional_test
+    source = "get :show, { id: 1 }, { user_id: 2 }\nget :edit, { id: 1 }, { user_id: 2 }\n"
+    assert_fix "HttpPositionalArguments", source, source.gsub("{ id: 1 }, {", "params: { id: 1 }, session: {"),
+               path: "test/controllers/posts_controller_test.rb"
   end
 
   def test_http_new_style_is_ignored
@@ -147,6 +165,9 @@ class ActionControllerRulesTest < Minitest::Test
                "<%= controller.combined_fragment_cache_key(@post) %>\n", path: "app/views/posts/show.html.erb",
                                                                          unsafe: true
     assert_fix "FragmentCacheKey", "def k = fragment_cache_key(:a)\n", "def k = fragment_cache_key(:a)\n"
+    # A class method body is still class level, where the macro is supported.
+    assert_no_offense "FragmentCacheKey", "def self.setup\n  fragment_cache_key(\"v1\")\nend\n",
+                      path: "app/controllers/posts_controller.rb"
   end
 
   def test_force_ssl
@@ -187,6 +208,8 @@ class ActionControllerRulesTest < Minitest::Test
     assert_equal 2, offenses_for("Receive", "SupportMailer.receive(STDIN.read)\nActionMailer::Base.receive(raw)\n",
                                  path: "script/mail.rb").size
     assert_no_offense "Receive", "class Socket\n  def receive(data) = data\nend\nqueue.receive(1)\nconn.receive(m)\n"
+    assert_no_offense "Receive", "class SupportMailer < ApplicationMailer\n  def receive\n  end\nend\n",
+                      path: "app/mailers/support_mailer.rb"
   end
 
   def test_render_file_view_path
@@ -197,6 +220,9 @@ class ActionControllerRulesTest < Minitest::Test
     assert_no_offense "RenderFileViewPath",
                       "render file: \"public/404.html\"\nrender file: \"/srv/app/x.html\"\nrender file: Rails.root.join(\"x\")\n" \
                       "render template: \"posts/show\"\n", path: path
+    assert_fix "RenderFileViewPath", "render({ file: \"posts/show\" })\n", "render({ template: \"posts/show\" })\n",
+               path: path, unsafe: true
+    assert_no_offense "RenderFileViewPath", "render :show\n", path: path
   end
 
   def test_layout_absolute_path
@@ -208,6 +234,8 @@ class ActionControllerRulesTest < Minitest::Test
     assert_equal(%w[6.0 6.1], [offenses.first.deprecated_in, offenses.first.removed_in])
     assert_no_offense "LayoutAbsolutePath", "layout \"admin\"\nlayout :pick\nrender layout: \"print\"\nlayout false\n",
                       path: path
+    assert_equal 1, offenses_for("LayoutAbsolutePath", "layout \"/srv/\#{theme}/admin\"\n", path: path).size
+    assert_no_offense "LayoutAbsolutePath", "layout \"\#{theme}/admin\"\nrender :show\n", path: path
   end
 
   def test_template_handler_arity
@@ -224,6 +252,10 @@ class ActionControllerRulesTest < Minitest::Test
       ActionView::Template.register_template_handler :md, ->(template, source) { source }
       ActionView::Template.register_template_handler :y, ->(*args) { args }
       ActionView::Template.register_template_handler :z, MarkdownHandler
+      ActionView::Template.register_template_handler :n, MarkdownHandler.new
+      ActionView::Template.register_template_handler :e, -> { "" }
+      ActionView::Template.register_template_handler :b, lambda { "" }
+      ActionView::Template.register_template_handler :p, proc(&HANDLER)
       class Service
         def call(input) = input
       end
@@ -240,6 +272,12 @@ class ActionControllerRulesTest < Minitest::Test
                "v = #{cached}.new(lookup_context, {}, nil)\n#{cached}.empty\n" \
                "#{cached}.with_view_paths(paths, assigns).render(template: \"x\")\n", path: "lib/pdf.rb"
     assert_no_fix "ViewBaseConstruction", "ActionView::Base.new(paths, {}, nil, [:pdf])\n", path: "lib/pdf.rb"
+    assert_fix "ViewBaseConstruction",
+               "ActionView::Base.new(lookup_context, assigns)\nActionView::Base.new(lookup_context, assigns, self)\n",
+               "#{cached}.new(lookup_context, assigns, nil)\n#{cached}.new(lookup_context, assigns, self)\n",
+               path: "lib/pdf.rb"
+    assert_equal 1, offenses_for("ViewBaseConstruction", "class PdfView < ActionView::Base\nend\n",
+                                 path: "lib/pdf_view.rb").size
     assert_equal 1, offenses_for("ViewBaseConstruction", "class PdfView < ActionView::Base\n  include Helpers\nend\n",
                                  path: "lib/pdf_view.rb").size
     assert_no_offense "ViewBaseConstruction", <<~RUBY, path: "lib/pdf_view.rb"
@@ -271,6 +309,11 @@ class ActionControllerRulesTest < Minitest::Test
       ActionView::FileSystemResolver.new("app/views")
       ActionView::Template.new(source, "id", handler, locals: [])
       post.updated_at
+      find_file("x")
+      rendered_format
+      new("app/views", ":prefix/:action")
+      new("app/views")
     RUBY
+    assert_equal 1, offenses_for(rule, "ActionView::Template.new\n", path: "lib/renderer.rb").size
   end
 end

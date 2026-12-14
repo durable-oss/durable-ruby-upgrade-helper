@@ -41,4 +41,23 @@ class VersionsTest < Minitest::Test
       refute versions.key?("activesupport"), "nested dependency lines are not specs"
     end
   end
+
+  def test_parse_rejects_other_types
+    error = assert_raises(ConfigurationError) { Versions.parse(7.1, what: "target") }
+    assert_equal "target: expected name=version pairs, got 7.1", error.message
+  end
+
+  def test_parse_passes_versions_through
+    versions = Versions.parse("rails=7.1")
+    assert_same versions, Versions.parse(versions)
+  end
+
+  def test_equality_and_lookups
+    versions = Versions.parse("Rails=7.1.2")
+    assert_equal Versions.parse("rails=7.1.2"), versions, "names are case-insensitive"
+    refute_equal versions.to_h, versions
+    assert_equal Gem::Version.new("7.1.2"), versions.gem_version("rails")
+    assert_nil versions.gem_version("ruby")
+    assert_equal({ "rails" => "7.1.2" }, versions.slice("rails", "ruby").to_h)
+  end
 end

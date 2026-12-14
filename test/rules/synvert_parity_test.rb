@@ -21,7 +21,7 @@ class SynvertParityTest < Minitest::Test
   def test_env_to_request_env
     assert_fix "EnvToRequestEnv", "auth = env[\"omniauth.auth\"]\n", "auth = request.env[\"omniauth.auth\"]\n",
                path: CONTROLLER
-    assert_no_offense "EnvToRequestEnv", "env = 1\nenv[:a]\nrequest.env\n", path: CONTROLLER
+    assert_no_offense "EnvToRequestEnv", "env = 1\nenv[:a]\nrequest.env\nenv()\n", path: CONTROLLER
   end
 
   def test_head_options_only
@@ -35,6 +35,7 @@ class SynvertParityTest < Minitest::Test
                "render template: \"posts/index\", layout: false, formats: [:json]\n", path: CONTROLLER
     assert_no_fix "RenderTemplateFormat", "render partial: \"row.html.erb\"\n", path: CONTROLLER
     assert_no_offense "RenderTemplateFormat", "render template: \"posts/index\", formats: [:json]\n"
+    assert_no_offense "RenderTemplateFormat", "render template: \"posts/index\"\nrender partial: \"shared/row\"\n"
   end
 
   def test_params_expect
@@ -51,12 +52,14 @@ class SynvertParityTest < Minitest::Test
   def test_request_options_splat
     assert_fix "RequestOptionsSplat", "get :show, options\n", "get :show, **options\n", path: TEST, unsafe: true
     assert_no_offense "RequestOptionsSplat", "get :show, params: { id: 1 }\nget :show, **options\n", path: TEST
+    assert_no_offense "RequestOptionsSplat", "get :show, build_options(1)\nget :show, options.merge(a: 1)\n", path: TEST
   end
 
   def test_response_parsed_body
     assert_fix "ResponseParsedBody", "data = JSON.parse(response.body)\n", "data = response.parsed_body\n", path: TEST
     assert_fix "ResponseParsedBody", "JSON.parse(@response.body)\n", "@response.parsed_body\n", path: TEST
     assert_no_offense "ResponseParsedBody", "JSON.parse(response.body, symbolize_names: true)\n", path: TEST
+    assert_no_offense "ResponseParsedBody", "parser.parse(response.body)\nJSON.parse(request.body)\n", path: TEST
   end
 
   def test_confirm_to_data
@@ -98,6 +101,7 @@ class SynvertParityTest < Minitest::Test
     assert_fix "WhereNotMultiple", "Post.where.not(a: nil, b: 1)\n", "Post.where.not(a: nil).where.not(b: 1)\n"
     assert_fix "WhereNotMultiple", "rel.where&.not(a: 1, b: 2)\n", "rel.where&.not(a: 1)&.where&.not(b: 2)\n"
     assert_no_offense "WhereNotMultiple", "Post.where.not(a: nil)\nPost.where(a: 1).not(b: 2, c: 3)\n"
+    assert_no_offense "WhereNotMultiple", "Post.where.not(a: nil, **extra)\n"
   end
 
   def test_dirty_in_after_callbacks
@@ -128,6 +132,7 @@ class SynvertParityTest < Minitest::Test
 
   def test_legacy_model_settings
     assert_fix "LegacyModelSettings", "set_table_name \"legacy_posts\"\n", "self.table_name = \"legacy_posts\"\n"
+    assert_no_fix "LegacyModelSettings", "set_table_name { \"legacy_\#{name.underscore}\" }\n"
   end
 
   def test_dependent_restrict
@@ -191,6 +196,7 @@ class SynvertParityTest < Minitest::Test
     assert_fix "ShowExceptions", "config.action_dispatch.show_exceptions = false\n",
                "config.action_dispatch.show_exceptions = :none\n", path: CONFIG
     assert_fix "EnableReloading", "config.cache_classes = true\n", "config.enable_reloading = false\n", path: CONFIG
+    assert_no_offense "EnableReloading", "config.cache_classes = ENV[\"CI\"].present?\n", path: CONFIG
   end
 
   def test_middleware_strings
@@ -204,6 +210,7 @@ class SynvertParityTest < Minitest::Test
   def test_dalli_store
     assert_fix "DalliStore", "config.cache_store = :dalli_store, \"localhost\"\n",
                "config.cache_store = :mem_cache_store, \"localhost\"\n", path: CONFIG
+    assert_no_offense "DalliStore", "STORES = { dalli_store: \"legacy\" }\n", path: CONFIG
   end
 
   def test_match_without_via
@@ -232,9 +239,26 @@ class SynvertParityTest < Minitest::Test
     assert_fix "FileExists", "File.exists?(path) || Dir.exists?(d)\n", "File.exist?(path) || Dir.exist?(d)\n"
     assert_fix "FixnumBignum", "x.is_a?(Fixnum)\n", "x.is_a?(Integer)\n"
     assert_fix "BigDecimalNew", "BigDecimal.new(\"1.5\")\n", "BigDecimal(\"1.5\")\n"
+    assert_no_offense "BigDecimalNew", "klass.new(\"1.5\")\nnew(\"1.5\")\n"
     assert_no_fix "UriEscape", "URI.escape(url)\n"
+    assert_no_fix "UriEscape", "::URI.decode(url)\n"
+    assert_no_offense "UriEscape", "CGI.escape(url)\nescape(url)\n"
     assert_fix "KernelOpenUri", "open(\"https://example.com\").read\n", "URI.open(\"https://example.com\").read\n"
-    assert_no_offense "KernelOpenUri", "open(path)\nFile.open(\"http://x\")\n"
+    assert_no_offense "KernelOpenUri", "open(path)\nFile.open(\"http://x\")\nopen(\"data/http.log\")\n"
+  end
+
+  def test_big_decimal_new_without_parentheses
+    assert_fix "BigDecimalNew", "BigDecimal.new \"1.5\"\n", "BigDecimal(\"1.5\")\n"
+    assert_fix "BigDecimalNew", "x = BigDecimal.new value, 4\n", "x = BigDecimal(value, 4)\n"
+    assert_fix "BigDecimalNew", "BigDecimal.new(\"1\")\n", "BigDecimal(\"1\")\n"
+    assert_fix "BigDecimalNew", "BigDecimal.new *args, &blk\n", "BigDecimal(*args, &blk)\n"
+    # Dropping .new would leave a constant reference.
+    assert_no_fix "BigDecimalNew", "BigDecimal.new\n"
+  end
+
+  def test_big_decimal_new_with_a_top_level_receiver
+    assert_fix "BigDecimalNew", "::BigDecimal.new(\"1\")\n", "BigDecimal(\"1\")\n"
+    assert_fix "BigDecimalNew", "::BigDecimal.new \"1\"\n", "BigDecimal(\"1\")\n"
   end
 
   def test_ujs_to_turbo_keeps_string_data_keys_quoted
@@ -271,5 +295,16 @@ class SynvertParityTest < Minitest::Test
     RUBY
     assert_equal 3, offenses_for("DirtyInAfterCallbacks", source, path: MODEL).size
     assert_no_offense "DirtyInAfterCallbacks", "class Empty < ApplicationRecord\nend\n", path: MODEL
+    # Callback objects and options other than if:/unless: name no methods to scan.
+    assert_no_offense "DirtyInAfterCallbacks", <<~RUBY, path: MODEL
+      class Post < ApplicationRecord
+        after_save Auditor.new
+        after_commit :sync, on: :update
+
+        def update
+          title_changed?
+        end
+      end
+    RUBY
   end
 end

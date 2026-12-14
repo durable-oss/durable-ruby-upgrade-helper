@@ -30,9 +30,12 @@ module DurableRubyUpgradeHelper
 
         # default_scope :order => "x"  => default_scope { order("x") }
         # scope :recent, :limit => 5   => scope :recent, -> { limit(5) }
+        #
+        # A block on +scope+ is a Rails 3 extension block, which Rails 4
+        # still takes after the lambda, so it stays. A block on
+        # +default_scope+ is left for a person: the fix replaces the rest of
+        # the call.
         def option_hash_scope(node, hash)
-          return if node.block
-
           chain = FinderOptions.relation_chain(hash)
           add_offense(hash, message: "Scope option hashes were removed in Rails 4.1; " \
                                      "use a relation chain in a block or lambda.") do |c|
@@ -40,7 +43,7 @@ module DurableRubyUpgradeHelper
 
             if node.name == :scope
               c.replace(hash, "-> { #{chain} }")
-            else
+            elsif node.block.nil?
               c.replace(node.message_loc.end_offset...node.location.end_offset, " { #{chain} }")
             end
           end

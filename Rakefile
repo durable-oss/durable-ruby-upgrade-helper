@@ -19,11 +19,11 @@ task :audit do
 end
 
 desc "Run the tests with coverage; fail below COVERAGE_MIN percent of lines (default 95) " \
-     "or COVERAGE_BRANCH_MIN percent of branches (default 90)"
+     "or COVERAGE_BRANCH_MIN percent of branches (default 97)"
 task :coverage do
   ENV["COVERAGE"] = "1"
   ENV["COVERAGE_MIN"] ||= "95"
-  ENV["COVERAGE_BRANCH_MIN"] ||= "90"
+  ENV["COVERAGE_BRANCH_MIN"] ||= "97"
   Rake::Task[:test].invoke
 end
 

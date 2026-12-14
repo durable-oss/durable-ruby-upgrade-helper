@@ -60,4 +60,10 @@ class FormattersTest < Minitest::Test
     formatter.new(io, color: color, written: written).render(report)
     io.string
   end
+
+  def test_text_header_omits_versions_it_does_not_know
+    out = render(Formatters::Text, Report.new(files: [], rules: []))
+    refute_includes out, "phases judged"
+    refute_includes out, "project runs"
+  end
 end

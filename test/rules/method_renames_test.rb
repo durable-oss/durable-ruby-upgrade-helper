@@ -49,6 +49,9 @@ class MethodRenamesTest < Minitest::Test
                "ActiveSupport::Multibyte::Unicode.downcase(name)\nActiveSupport::Multibyte::Unicode.upcase(a + b)\n",
                "name.downcase\n(a + b).upcase\n"
     assert_no_fix "ActiveSupport/RenamedMethods", "ActiveSupport::Multibyte::Unicode.normalize(s)\n"
+    # Only a single string argument can become a String method call.
+    assert_no_fix "ActiveSupport/RenamedMethods", "ActiveSupport::Multibyte::Unicode.downcase(a, b)\n"
+    assert_no_fix "ActiveSupport/RenamedMethods", "ActiveSupport::Multibyte::Unicode.swapcase\n"
     assert_no_offense "ActiveSupport/RenamedMethods", "s.downcase\nBenchmark.realtime { }\n"
   end
 
@@ -119,6 +122,8 @@ class MethodRenamesTest < Minitest::Test
     assert_fix rule, "state.set_state(:rolledback)\nt.state.set_state(:committed)\n@state&.set_state(nil)\n",
                "state.rollback!\nt.state.commit!\n@state&.nullify!\n"
     assert_no_offense rule, "order.set_state(:shipped)\nmachine.set_state(state)\n"
+    # Inside the transaction state class itself the call has no receiver.
+    assert_fix rule, "set_state(:committed)\n", "commit!\n"
     assert_fix rule, "ActiveRecord::Migrator.migrations_path = \"db/other\"\n",
                "ActiveRecord::Migrator.migrations_paths = [\"db/other\"]\n"
     source = "connection.insert_fixtures(rows, \"posts\")\nadapter.valid_alter_table_type?(:string)\n" \
@@ -170,6 +175,8 @@ class MethodRenamesTest < Minitest::Test
     assert_fix "ActiveRecord/RenamedMethods", "connection.assume_migrated_upto_version(version, paths)\n",
                "connection.assume_migrated_upto_version(version)\n"
     assert_no_offense "ActiveRecord/RenamedMethods", "connection.assume_migrated_upto_version(version)\n"
+    assert_fix "ActiveRecord/RenamedMethods", "assume_migrated_upto_version(version, migrations_paths)\n",
+               "assume_migrated_upto_version(version)\n"
   end
 
   def test_result_to_hash
@@ -197,6 +204,7 @@ class MethodRenamesTest < Minitest::Test
     assert_fix rule, "db = ActiveRecord::Base.configurations.configs_for(env_name: \"test\", spec_name: \"primary\")\ndb.spec_name\n",
                "db = ActiveRecord::Base.configurations.configs_for(env_name: \"test\", name: \"primary\")\ndb.name\n"
     assert_no_offense rule, "configurations.configs_for(env_name: \"test\", name: \"primary\")\nspec_name\n"
+    assert_no_offense rule, "configurations.configs_for\n"
   end
 
   def test_mini_magick_transformer
@@ -236,7 +244,8 @@ class MethodRenamesTest < Minitest::Test
     assert_match(/acronyms\.values/, offenses.first.message)
     assert_fix "ActiveSupport/RenamedMethods", source, source, unsafe: true
     assert_no_offense "ActiveSupport/RenamedMethods",
-                      "parser.acronym_regex\nActiveSupport::Inflector.inflections.acronyms\n"
+                      "parser.acronym_regex\nActiveSupport::Inflector.inflections.acronyms\n" \
+                      "instance.acronym_regex\n"
   end
 
   private

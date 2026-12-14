@@ -351,4 +351,46 @@ class CLITest < Minitest::Test
     refute_includes out.string, "post.rb"
     assert_includes out.string, "posts_controller.rb"
   end
+
+  def test_no_paths_inspects_the_current_directory
+    out = StringIO.new
+    status = Dir.chdir(@dir) { DurableRubyUpgradeHelper::CLI.start([], out: out, err: StringIO.new) }
+    assert_equal 1, status
+    assert_includes out.string, "app/models/post.rb"
+    refute_includes out.string, "vendor/bundle"
+  end
+
+  def test_public_api_registers_plugin_rules_in_the_default_registry
+    FileUtils.mkdir_p("#{@dir}/plugin")
+    File.write("#{@dir}/plugin/shout.rb", <<~RUBY)
+      module DurableRubyUpgradeHelper
+        module Rules
+          module PluginApi
+            class Shout < Rule
+              summary "Shout."
+              deprecated "1.0"
+            end
+          end
+        end
+      end
+    RUBY
+    with_default_registry do
+      assert_equal ["#{@dir}/plugin/shout.rb"], DurableRubyUpgradeHelper.load_rules("#{@dir}/plugin/*.rb")
+      assert DurableRubyUpgradeHelper::Registry.find("PluginApi/Shout")
+      other = Class.new(DurableRubyUpgradeHelper::Rule)
+      assert_same other, DurableRubyUpgradeHelper.register_rule(other, "PluginApi/Other")
+      assert_same other, DurableRubyUpgradeHelper::Registry.find("Other")
+    end
+    assert_raises(DurableRubyUpgradeHelper::UnknownRuleError) { DurableRubyUpgradeHelper::Registry.find("PluginApi/Shout") }
+  end
+
+  # Runs the block against a copy of the default registry and restores the original.
+  def with_default_registry
+    registry = DurableRubyUpgradeHelper::Registry
+    original = registry.default
+    registry.instance_variable_set(:@default, original.dup)
+    yield
+  ensure
+    registry.instance_variable_set(:@default, original)
+  end
 end

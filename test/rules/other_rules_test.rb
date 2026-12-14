@@ -46,6 +46,8 @@ class OtherRulesTest < Minitest::Test
   def test_fixture_paths
     assert_fix "FixturePaths", "config.fixture_path = \"spec/fixtures\"\n",
                "config.fixture_paths = [\"spec/fixtures\"]\n", path: "spec/rails_helper.rb"
+    assert_fix "FixturePaths", "self.fixture_path = [\"a\", \"b\"]\n", "self.fixture_paths = [\"a\", \"b\"]\n",
+               path: "test/test_helper.rb"
   end
 
   def test_removed_configuration_deletes_line
@@ -132,6 +134,7 @@ class OtherRulesTest < Minitest::Test
     assert_fix "ObsoleteGems", "gem \"rails\"\ngem \"quiet_assets\", group: :development\n",
                "gem \"rails\"\n", path: "Gemfile"
     assert_no_fix "ObsoleteGems", "gem \"protected_attributes\"\n", path: "Gemfile"
+    assert_no_offense "ObsoleteGems", "spec.gem \"quiet_assets\"\ngem ENV.fetch(\"EXTRA_GEM\")\n", path: "Gemfile"
   end
 
   def test_obsolete_gems_only_in_gemfiles
@@ -144,6 +147,7 @@ class OtherRulesTest < Minitest::Test
              "resources :posts, param: \"\#{prefix}:id\"\n"
     assert_equal 3, offenses_for("ResourceParamColon", source, path: path).size
     assert_no_offense "ResourceParamColon", "resources :users, param: :name\nresources :posts\n", path: path
+    assert_no_offense "ResourceParamColon", "resources :users, param: key_name\n", path: path
     assert_no_offense "ResourceParamColon", "resources :users, param: \"a:b\"\n", path: "app/models/x.rb"
   end
 
@@ -299,6 +303,7 @@ class OtherRulesTest < Minitest::Test
     offense = offenses_for("Downloading", source, path: "app/analyzers/analyzer.rb").first
     assert_equal(%w[6.0 6.1], [offense.deprecated_in, offense.removed_in])
     assert_no_offense "Downloading", "include Comparable\nblob.open { |f| f }\nx.download_blob_to_tempfile { }\n"
+    assert_no_fix "Downloading", "include ActiveStorage::Downloading, Comparable\n", path: "app/analyzers/analyzer.rb"
   end
 
   def test_mailgun_api_key

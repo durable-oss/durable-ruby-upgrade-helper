@@ -46,6 +46,8 @@ class ActiveRecordRulesTest < Minitest::Test
     assert_no_offense "LambdaScope", "scope :live, -> { where(live: true) }\nscope :x, lambda { all }\n"
     assert_fix "LambdaScope", "default_scope where(deleted: false)\n", "default_scope -> { where(deleted: false) }\n"
     assert_no_offense "LambdaScope", "default_scope { where(a: 1) }\ndefault_scope -> { all }\n"
+    # A callable object is already a valid scope body.
+    assert_no_offense "LambdaScope", "scope :active, ActiveScope.new\n"
   end
 
   def test_dynamic_finders
@@ -62,6 +64,8 @@ class ActiveRecordRulesTest < Minitest::Test
 
   def test_find_by_is_still_supported
     assert_no_offense "DynamicFinders", "Post.find_by_title(t)\nPost.find_or_create_by(title: t)\n"
+    # Only find_or_create_by_* had a bang form.
+    assert_no_offense "DynamicFinders", "Post.find_all_by_title!(t)\n"
   end
 
   def test_finder_options
@@ -69,6 +73,8 @@ class ActiveRecordRulesTest < Minitest::Test
     assert_no_fix "FinderOptions", "Post.find(:all, conditions: { a: 1 })\n"
     assert_no_fix "FinderOptions", "Post.all(order: \"id\")\n"
     assert_no_offense "FinderOptions", "Post.find(1)\nPost.first(3)\n"
+    # An empty option hash has no relation chain to build.
+    assert_no_fix "LambdaScope", "scope :everything, {}\n"
   end
 
   def test_attr_accessible
@@ -92,6 +98,8 @@ class ActiveRecordRulesTest < Minitest::Test
     assert_no_fix "ErrorsAppend", "errors[:name].unshift(\"first\")\n"
     assert_no_fix "ErrorsAppend", "errors[:name].concat([\"a\", \"b\"])\n"
     assert_no_offense "ErrorsAppend", "list[:a].push(1)\nerrors[:name].first\n"
+    assert_no_fix "ErrorsAppend", "errors[:base] = :invalid\n"
+    assert_no_fix "ErrorsAppend", "errors[:base] = [\"a\", \"b\"]\n"
   end
 
   def test_id_attribute_access
@@ -104,6 +112,8 @@ class ActiveRecordRulesTest < Minitest::Test
     assert_fix "IdAttributeAccess", "self[:id] = uuid\n", "self.id = uuid\n", unsafe: true
     assert_fix "IdAttributeAccess", "log write_attribute(:id, v).to_s\n", "log (self.id = v).to_s\n", unsafe: true
     assert_fix "IdAttributeAccess", "write_attribute(:id, uuid)\n", "write_attribute(:id, uuid)\n"
+    # read_attribute's block supplies a default for a missing attribute; dropping it would change behaviour.
+    assert_no_fix "IdAttributeAccess", "read_attribute(:id) { |name| default_for(name) }\n"
     offenses = offenses_for("IdAttributeAccess", "read_attribute(:id)\nwrite_attribute(:id, 1)\n")
     assert_equal([%w[7.1 7.2], %w[8.2 9.0]], offenses.map { |o| [o.deprecated_in, o.removed_in] })
     assert_no_offense "IdAttributeAccess",
@@ -120,6 +130,8 @@ class ActiveRecordRulesTest < Minitest::Test
     assert_no_offense "WhereBlankStringAsNull",
                       "Post.where(title: \"\")\nPost.where(deleted_at: nil)\nPost.where.not(deleted_at: \"\")\n" \
                       "opts.merge(deleted_at: \"\")\n"
+    assert_equal 1, offenses_for("WhereBlankStringAsNull", "Post.where({ user_id: \"\" })\n").size
+    assert_no_offense "WhereBlankStringAsNull", "Post.where(column => \"\")\nPost.where(**conditions)\n"
   end
 
   def test_errors_hash_methods_from_6_1_list
@@ -129,6 +141,8 @@ class ActiveRecordRulesTest < Minitest::Test
     source = "errors.messages[:a] = [\"x\"]\nerrors.messages[:a] << \"y\"\nerrors.details[:a].clear\nerrors.to_xml\n"
     assert_equal 4, offenses_for("ErrorsHashMethods", source).size
     assert_no_offense "ErrorsHashMethods", "x = errors.messages[:a]\nhash[:a] << 1\n"
+    assert_no_offense "ErrorsHashMethods", "errors.each { p _1 }\nerrors.each(&:full_message)\n"
+    assert_no_offense "ErrorsHashMethods", "inbox.messages[:new] << mail\nlog.details[:step] = 1\n"
   end
 
   def test_errors_add_on
@@ -149,6 +163,7 @@ class ActiveRecordRulesTest < Minitest::Test
 
   def test_enum_positional_is_ignored
     assert_no_offense "EnumKeywordArguments", "enum :status, [:a, :b], prefix: true\n"
+    assert_no_offense "EnumKeywordArguments", "enum \"status\" => [:a, :b]\nenum **definitions\nenum _prefix: true\n"
   end
 
   def test_serialize_coder
@@ -169,11 +184,20 @@ class ActiveRecordRulesTest < Minitest::Test
     assert_no_offense "LambdaScope", "default_scope { order(:x) }\nscope :a, -> { where(b: 1) }\n"
   end
 
+  def test_lambda_scope_option_hash_with_an_extension_block
+    assert_fix "LambdaScope", "scope :recent, :order => \"created_at DESC\" do\n  def x; end\nend\n",
+               "scope :recent, -> { order(\"created_at DESC\") } do\n  def x; end\nend\n"
+    assert_fix "LambdaScope", "scope(:recent, :limit => 5) { def x; end }\n",
+               "scope(:recent, -> { limit(5) }) { def x; end }\n"
+    assert_no_fix "LambdaScope", "default_scope(:order => \"x\") { where(a: 1) }\n"
+  end
+
   def test_base_config_moved
     assert_fix "BaseConfigMoved", "ActiveRecord::Base.default_timezone = :utc\n",
                "ActiveRecord.default_timezone = :utc\n", path: "config/application.rb"
     assert_no_offense "BaseConfigMoved", "ActiveRecord::Base.logger = x\n", path: "config/application.rb"
     assert_fix "BaseConfigMoved", "ActiveRecord::Base.queues = { a: :b }\n", "ActiveRecord.queues = { a: :b }\n"
+    assert_fix "BaseConfigMoved", "::ActiveRecord::Base.schema_format = :sql\n", "::ActiveRecord.schema_format = :sql\n"
     offense = offenses_for("BaseConfigMoved", "ActiveRecord::Base.default_timezone = :utc\n").first
     assert_equal ["7.0", "7.1"], [offense.deprecated_in, offense.removed_in]
   end

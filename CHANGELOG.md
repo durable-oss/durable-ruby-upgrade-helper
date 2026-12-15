@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+
+## [0.5.0] - 2026-12-15
 - The source-editing code moved to a new gem, durable-ruby-code-edit, which
   this gem now depends on. `Edit`, `Erb`, and `Diff` are now aliases for its
   classes; `Correction` is a subclass of its `EditSet`; `SourceFile` is a

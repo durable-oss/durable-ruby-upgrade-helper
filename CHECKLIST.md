@@ -31,5 +31,5 @@
 ## Release
 
 - [ ] `CHANGELOG.md` has entries under `## [Unreleased]`
-- [ ] `bin/release <version>` ran (checks, version bump, changelog, signed tag,
+- [ ] `bin/release <version>` ran (checks, version bump, changelog, annotated tag,
       gem build, push; see the script's header)

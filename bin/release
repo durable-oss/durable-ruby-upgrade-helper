@@ -15,8 +15,12 @@
 #    .github/workflows/release.yml, which attaches the standalone executable
 #    to a GitHub release and pushes the container image to ghcr.io.
 #
+# If a "Release VERSION" commit already exists (an earlier run stopped
+# before tagging), steps 3-5 tag that commit instead of making a new one.
+#
 # Nothing leaves the machine before step 7. To back out before then:
 #   git tag -d vVERSION && git reset --hard HEAD~1
+# (only the tag deletion when resuming: the commit was already there)
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -37,23 +41,38 @@ git fetch --quiet origin main
 [[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] || die "main differs from origin/main"
 ! git rev-parse -q --verify "refs/tags/${tag}" >/dev/null || die "tag ${tag} already exists"
 grep -q '^## \[Unreleased\]' CHANGELOG.md || die "CHANGELOG.md has no ## [Unreleased] section"
-unreleased="$(awk '/^## \[Unreleased\]/{f=1; next} /^## /{f=0} f && NF' CHANGELOG.md)"
-[[ -n "$unreleased" ]] || die "the Unreleased section of CHANGELOG.md is empty"
 
-bundle exec rake check
+# A previous run may have committed "Release VERSION" and then failed before
+# tagging. In that case, tag that commit instead of bumping again.
+release_commit="$(git log --format=%H -n 1 --grep="^Release ${version//./\\.}\$" || true)"
+if [[ -n "$release_commit" ]]; then
+  grep -q "VERSION = \"${version}\"" "$version_file" || die "found commit Release ${version} but ${version_file} is not ${version}"
+  grep -qF "## [${version}] - " CHANGELOG.md || die "found commit Release ${version} but CHANGELOG.md has no ${version} section"
+  git diff --quiet "$release_commit" HEAD -- lib exe LICENSE.txt README.md CHANGELOG.md durable-ruby-upgrade-helper.gemspec ||
+    die "gem files changed since commit Release ${version} (${release_commit:0:7}); release a new version instead"
+  echo "Resuming: tagging the existing Release ${version} commit ${release_commit:0:7}."
+  bundle exec rake check
+else
+  unreleased="$(awk '/^## \[Unreleased\]/{f=1; next} /^## /{f=0} f && NF' CHANGELOG.md)"
+  [[ -n "$unreleased" ]] || die "the Unreleased section of CHANGELOG.md is empty"
 
-sed -i.bak -E "s/VERSION = \"[^\"]+\"/VERSION = \"${version}\"/" "$version_file" && rm "${version_file}.bak"
-grep -q "VERSION = \"${version}\"" "$version_file" || die "could not set VERSION in ${version_file}"
+  bundle exec rake check
 
-today="$(date +%Y-%m-%d)"
-awk -v heading="## [${version}] - ${today}" '
-  !done && /^## \[Unreleased\]/ { print; print ""; print heading; done = 1; next }
-  { print }
-' CHANGELOG.md > CHANGELOG.md.tmp && mv CHANGELOG.md.tmp CHANGELOG.md
+  sed -i.bak -E "s/VERSION = \"[^\"]+\"/VERSION = \"${version}\"/" "$version_file" && rm "${version_file}.bak"
+  grep -q "VERSION = \"${version}\"" "$version_file" || die "could not set VERSION in ${version_file}"
 
-git add "$version_file" CHANGELOG.md
-git commit --quiet -m "Release ${version}"
-git tag -a "$tag" -m "Release ${version}"
+  today="$(date +%Y-%m-%d)"
+  awk -v heading="## [${version}] - ${today}" '
+    !done && /^## \[Unreleased\]/ { print; print ""; print heading; done = 1; next }
+    { print }
+  ' CHANGELOG.md > CHANGELOG.md.tmp && mv CHANGELOG.md.tmp CHANGELOG.md
+
+  git add "$version_file" CHANGELOG.md
+  git commit --quiet -m "Release ${version}"
+  release_commit="$(git rev-parse HEAD)"
+fi
+
+git tag -a "$tag" -m "Release ${version}" "$release_commit"
 
 gem build --quiet durable-ruby-upgrade-helper.gemspec
 echo

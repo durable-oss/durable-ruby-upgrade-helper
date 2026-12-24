@@ -3,6 +3,7 @@
 ## [Unreleased]
 - CI: the job that pins an older Prism installs again. The Gemfile leaves
   RuboCop, which needs a newer Prism, out of that bundle.
+- CI: Prism 1.0.0 and Ruby 3.4 with the newest Prism now get their own jobs.
 
 ## [0.5.0] - 2026-12-15
 - The source-editing code moved to a new gem, durable-ruby-code-edit, which
